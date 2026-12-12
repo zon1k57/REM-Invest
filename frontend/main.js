@@ -1,13 +1,7 @@
-<<<<<<< HEAD
 import { DEMO } from "./data.js";
 import { TEXT } from "./i18n.js";
-<<<<<<< HEAD
-=======
 import { createStatCard } from "./components/stat-card.js";
->>>>>>> feature/david
 
-=======
->>>>>>> origin/feature/david
 /* ==========================================================
    MAIN SCRIPT
    1. Language switch (EN / MK)
