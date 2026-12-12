@@ -1,3 +1,6 @@
+import { DEMO } from "./data.js";
+import { TEXT } from "./i18n.js";
+
 /* ==========================================================
    MAIN SCRIPT
    1. Language switch (EN / MK)
@@ -70,6 +73,11 @@ menuBtn.addEventListener("click", openDrawer);
 document.getElementById("closeBtn").addEventListener("click", closeDrawer);
 overlay.addEventListener("click", closeDrawer);
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
+
+document.getElementById("profile-settings").addEventListener("submit", function (e) {
+  e.preventDefault();
+  document.getElementById("profile-feedback").textContent = t("profile_demo_note");
+});
 
 
 /* ---------- 3. ROUTING ---------- */

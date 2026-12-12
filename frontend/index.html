@@ -1,27 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-<<<<<<< HEAD
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="REM Invest starter application" />
-    <title>REM Invest</title>
-    <link rel="stylesheet" href="./styles.css" />
-    <script>
-  if (!localStorage.getItem('token') && !sessionStorage.getItem('token')) {
-    window.location.replace('/najava.html');
-  }
-</script>
-    <script type="module" src="./app.js"></script>
-  </head>
-  <body>
-    <main>
-      <h1>REM Invest</h1>
-      <p>Vanilla JavaScript frontend</p>
-      <p id="api-status" role="status">Checking backend…</p>
-    </main>
-  </body>
-=======
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -217,10 +195,71 @@
     </section>
 
     <section class="view" id="view-profile" hidden>
-      <div class="placeholder card">
+      <div class="page-head">
+        <p class="eyebrow" data-i18n="profile_eyebrow">YOUR ACCOUNT</p>
         <h1 data-i18n="nav_profile">Profile and Privacy</h1>
-        <p data-i18n="soon">This section will be added soon.</p>
+        <p class="profile-intro" data-i18n="profile_intro">Manage your personal details and privacy preferences.</p>
       </div>
+
+      <form class="profile-layout" id="profile-settings">
+        <section class="card profile-panel">
+          <div class="panel-head">
+            <div>
+              <p class="label" data-i18n="profile_details_label">ACCOUNT</p>
+              <h2 data-i18n="profile_details_title">Personal details</h2>
+            </div>
+            <span class="tag" data-i18n="profile_demo_tag">Demo profile</span>
+          </div>
+
+          <div class="profile-fields">
+            <div class="profile-field">
+              <label for="profile-first-name" data-i18n="profile_first_name">First name</label>
+              <input id="profile-first-name" name="firstName" autocomplete="given-name" required />
+            </div>
+            <div class="profile-field">
+              <label for="profile-last-name" data-i18n="profile_last_name">Last name</label>
+              <input id="profile-last-name" name="lastName" autocomplete="family-name" required />
+            </div>
+            <div class="profile-field">
+              <label for="profile-username" data-i18n="profile_username">Username</label>
+              <input id="profile-username" name="username" autocomplete="username" required />
+            </div>
+            <div class="profile-field">
+              <label for="profile-email" data-i18n="profile_email">Email address</label>
+              <input id="profile-email" name="email" type="email" autocomplete="email" required />
+            </div>
+          </div>
+        </section>
+
+        <section class="card profile-panel privacy-panel">
+          <div class="panel-head">
+            <div>
+              <p class="label" data-i18n="privacy_label">PREFERENCES</p>
+              <h2 data-i18n="privacy_title">Privacy</h2>
+            </div>
+          </div>
+
+          <label class="privacy-option" for="profile-visibility">
+            <input id="profile-visibility" name="profileVisibility" type="checkbox" />
+            <span>
+              <strong data-i18n="privacy_visibility">Share my profile with project teams</strong>
+              <small data-i18n="privacy_visibility_help">When enabled, your name and email can be shared with teams managing your investments.</small>
+            </span>
+          </label>
+
+          <label class="privacy-option" for="profile-updates">
+            <input id="profile-updates" name="accountUpdates" type="checkbox" checked />
+            <span>
+              <strong data-i18n="privacy_updates">Receive account updates</strong>
+              <small data-i18n="privacy_updates_help">Get important updates about your account and investments.</small>
+            </span>
+          </label>
+
+          <p class="profile-note" data-i18n="profile_demo_note">This demo does not yet save profile or privacy changes.</p>
+          <button class="btn profile-save" type="submit" data-i18n="profile_save">Save changes</button>
+          <p class="profile-feedback" id="profile-feedback" role="status" aria-live="polite"></p>
+        </section>
+      </form>
     </section>
 
     <section class="view" id="view-admin" hidden>
@@ -257,9 +296,6 @@
     </a>
   </nav>
 
-  <script src="./data.js"></script>
-  <script src="./i18n.js"></script>
-  <script src="./main.js"></script>
+  <script type="module" src="./main.js"></script>
 </body>
->>>>>>> origin/feature/david
 </html>

@@ -4,7 +4,7 @@
    put data-i18n="your_key" on the HTML element.
    ========================================================== */
 
-const TEXT = {
+export const TEXT = {
 
   en: {
     // Header / navigation
@@ -16,6 +16,23 @@ const TEXT = {
     nav_analytics: "Analytics",
     nav_profile: "Profile and Privacy",
     nav_admin: "Admin Panel",
+    profile_eyebrow: "YOUR ACCOUNT",
+    profile_intro: "Manage your personal details and privacy preferences.",
+    profile_details_label: "ACCOUNT",
+    profile_details_title: "Personal details",
+    profile_demo_tag: "Demo profile",
+    profile_first_name: "First name",
+    profile_last_name: "Last name",
+    profile_username: "Username",
+    profile_email: "Email address",
+    privacy_label: "PREFERENCES",
+    privacy_title: "Privacy",
+    privacy_visibility: "Share my profile with project teams",
+    privacy_visibility_help: "When enabled, your name and email can be shared with teams managing your investments.",
+    privacy_updates: "Receive account updates",
+    privacy_updates_help: "Get important updates about your account and investments.",
+    profile_demo_note: "This demo does not yet save profile or privacy changes.",
+    profile_save: "Save changes",
     admin_tag: "Admin",
     demo_note: "Demo environment. All figures are simulated.",
 
@@ -71,6 +88,23 @@ const TEXT = {
     nav_analytics: "Анализи",
     nav_profile: "Профил и приватност",
     nav_admin: "Админ панел",
+    profile_eyebrow: "ВАШАТА СМЕТКА",
+    profile_intro: "Управувајте со вашите лични податоци и поставки за приватност.",
+    profile_details_label: "СМЕТКА",
+    profile_details_title: "Лични податоци",
+    profile_demo_tag: "Демо профил",
+    profile_first_name: "Име",
+    profile_last_name: "Презиме",
+    profile_username: "Корисничко име",
+    profile_email: "Е-пошта",
+    privacy_label: "ПОСТАВКИ",
+    privacy_title: "Приватност",
+    privacy_visibility: "Сподели го мојот профил со проектните тимови",
+    privacy_visibility_help: "Кога е овозможено, вашето име и е-пошта може да се споделат со тимовите што управуваат со вашите инвестиции.",
+    privacy_updates: "Примајте известувања за сметката",
+    privacy_updates_help: "Добивајте важни известувања за вашата сметка и инвестиции.",
+    profile_demo_note: "Ова демо сè уште не ги зачувува промените на профилот или приватноста.",
+    profile_save: "Зачувај промени",
     admin_tag: "Админ",
     demo_note: "Демо околина. Сите бројки се симулирани.",
 
