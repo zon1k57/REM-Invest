@@ -18,6 +18,19 @@ uv run uvicorn app.main:app --reload
 
 The API is available at `http://127.0.0.1:8000`. Interactive API documentation is at `http://127.0.0.1:8000/docs`.
 
+## Backend data schemas
+
+`backend/app/schemas.py` contains Pydantic v2 request and response schemas corresponding to the tables in `backend/database/schema.sql`:
+
+- `UserCreate` and `UserRead`
+- `CategoryCreate` and `CategoryRead`
+- `CategoryAllocationCreate` and `CategoryAllocationRead`
+- `ProjectCreate` and `ProjectRead`
+
+The schemas validate field types, required values, string lengths, non-negative amounts, and allocation percentages from 0 to 100. `UserCreate.password` is a `SecretStr`; password hashing must happen in the authentication/service layer. `UserRead` intentionally has no password field and contains private investor data, so use it only for the authenticated investor's own response. The allocation create schema omits `user_id`; derive that ID from the authenticated user, not from client input.
+
+These are API validation schemas, not database models or migrations. The database remains responsible for foreign keys and unique constraints.
+
 ## Run the frontend
 
 In another terminal:
