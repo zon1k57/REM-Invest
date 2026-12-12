@@ -1,33 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
-<<<<<<< HEAD
-<<<<<<< HEAD
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="REM Invest starter application" />
-    <title>REM Invest</title>
-    <link rel="stylesheet" href="./styles.css" />
-    <script>
-  if (!localStorage.getItem('token') && !sessionStorage.getItem('token')) {
-    window.location.replace('/najava.html');
-  }
-</script>
-    <script type="module" src="./app.js"></script>
-  </head>
-  <body>
-    <main>
-      <h1>REM Invest</h1>
-      <p>Vanilla JavaScript frontend</p>
-      <p id="api-status" role="status">Checking backend…</p>
-    </main>
-  </body>
-=======
-=======
->>>>>>> 0e4ec0dab55b337b5772682b0e32693a6675befb
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="REM Invest investor portal">
   <title>REM Invest – Private Investor Portal</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -148,24 +124,7 @@
       </div>
 
       <!-- Stat tiles -->
-      <div class="stats">
-        <div class="stat card">
-          <p class="label" data-i18n="stat_active">Active projects</p>
-          <p class="stat-value" id="statActive">–</p>
-        </div>
-        <div class="stat card">
-          <p class="label" data-i18n="stat_completed">Completed</p>
-          <p class="stat-value" id="statCompleted">–</p>
-        </div>
-        <div class="stat card">
-          <p class="label" data-i18n="stat_categories">Selected categories</p>
-          <p class="stat-value" id="statCategories">–</p>
-        </div>
-        <div class="stat card">
-          <p class="label" data-i18n="stat_profit">Simulated profit</p>
-          <p class="stat-value" id="statProfit">–</p>
-        </div>
-      </div>
+      <div class="stats" id="stats"></div>
 
       <!-- Two columns: returns + activity -->
       <div class="columns">
@@ -260,12 +219,6 @@
     </a>
   </nav>
 
-  <script src="./data.js"></script>
-  <script src="./i18n.js"></script>
-  <script src="./main.js"></script>
+  <script type="module" src="./main.js"></script>
 </body>
-<<<<<<< HEAD
->>>>>>> 0e4ec0d (Design of frontend)
-=======
->>>>>>> 0e4ec0dab55b337b5772682b0e32693a6675befb
 </html>

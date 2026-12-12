@@ -4,7 +4,7 @@
    put data-i18n="your_key" on the HTML element.
    ========================================================== */
 
-const TEXT = {
+export const TEXT = {
 
   en: {
     // Header / navigation
