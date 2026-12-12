@@ -1,5 +1,14 @@
 import { DEMO } from "./data.js";
 import { formatEuro, formatPercent, t } from "./shared.js";
+import {
+  getAdminSummary,
+  investInProject,
+  reviewPlan,
+  savePlan as persistPlan,
+  saveProfile,
+  updateUserAccess,
+  updateUserCapital,
+} from "./api.js";
 
 /* ==========================================================
    SECTIONS SCRIPT
@@ -18,6 +27,12 @@ import { formatEuro, formatPercent, t } from "./shared.js";
 /* ---------- 1. HELPERS ---------- */
 
 function byId(id) { return document.getElementById(id); }
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, function (character) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character];
+  });
+}
 
 function initials(name) {
   return name.split(" ").filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase();
@@ -41,6 +56,7 @@ function weightedReturn() {
    Everything else (progress, completed status, remaining money) is calculated from it. */
 
 const mine = {};
+let dashboardRenderer;
 
 function myAmount(id) { return mine[id] || 0; }
 
@@ -74,32 +90,15 @@ function categoryAvailable(key) {
 function maxInvest(p) { return Math.min(projectNeed(p), categoryAvailable(p.cat)); }
 
 function loadMine() {
-  try {
-    const saved = JSON.parse(localStorage.getItem("rem-mine"));
-    if (saved) Object.keys(saved).forEach(function (id) { mine[id] = saved[id]; });
-  } catch (e) { /* nothing saved yet */ }
-}
-
-function saveMine() {
-  try { localStorage.setItem("rem-mine", JSON.stringify(mine)); } catch (e) { /* ignore */ }
-}
-
-// Recalculate every project from its starting numbers + my investments.
-// An active project that reaches 100% moves to Completed automatically.
-function syncProjects() {
-  DEMO.projects.forEach(function (p) {
-    if (p.startStatus === undefined) { p.startStatus = p.status; p.startInvested = p.invested; }
-    if (p.startStatus !== "active") return;
-
-    p.invested = p.startInvested + myAmount(p.id);
-    p.progress = Math.min(100, Math.floor(p.invested / p.target * 100));
-    p.status = p.invested >= p.target ? "completed" : "active";
-    if (p.status === "completed") p.progress = 100;
+  Object.keys(mine).forEach(function (id) { delete mine[id]; });
+  DEMO.myInvestments.forEach(function (investment) {
+    mine[investment.project_id] = investment.amount;
   });
 }
 
 function refreshAll() {
-  renderDashboard();
+  if (!dashboardRenderer) throw new Error("Dashboard renderer has not been initialized");
+  dashboardRenderer();
   renderProjects();
   renderInvestments();
   renderAnalytics();
@@ -114,19 +113,8 @@ const plan = { capital: DEMO.capital, shares: {}, confirmed: false, flash: "" };
 
 function loadPlan() {
   DEMO.categories.forEach(function (c) { plan.shares[c.key] = c.share; });
-  try {
-    const saved = JSON.parse(localStorage.getItem("rem-plan"));
-    if (!saved) return;
-    plan.confirmed = saved.confirmed;
-    Object.keys(saved.shares).forEach(function (k) { plan.shares[k] = saved.shares[k]; });
-    if (plan.confirmed) applyPlan();
-  } catch (e) { /* storage blocked or empty – use the demo plan */ }
-}
-
-function savePlan() {
-  try {
-    localStorage.setItem("rem-plan", JSON.stringify({ shares: plan.shares, confirmed: plan.confirmed }));
-  } catch (e) { /* ignore */ }
+  plan.capital = DEMO.capital;
+  plan.confirmed = DEMO.planConfirmed;
 }
 
 // Copy the confirmed plan into DEMO so the Dashboard and Analytics use it
@@ -151,11 +139,11 @@ function renderInvestments() {
       '<label class="cat-head">' +
         '<input type="checkbox" class="cat-check">' +
         '<span class="cat-box"><svg class="icon"><use href="#i-check"/></svg></span>' +
-        '<span class="cat-name">' + t(c.key) + "</span>" +
-        '<span class="cat-hist">' + t("inv_hist") + " " + formatPercent(c.historical) + "</span>" +
+        '<span class="cat-name">' + escapeHtml(t(c.key)) + "</span>" +
+        '<span class="cat-hist">' + escapeHtml(t("inv_hist")) + " " + formatPercent(c.historical) + "</span>" +
       "</label>" +
       '<div class="cat-controls">' +
-        '<input type="range" class="cat-range" min="0" max="100" step="5" aria-label="' + t(c.key) + '">' +
+        '<input type="range" class="cat-range" min="0" max="100" step="5" aria-label="' + escapeHtml(t(c.key)) + '">' +
         '<label class="pct-field"><input type="number" class="cat-number" min="0" max="100"> %</label>' +
       "</div>" +
       '<p class="cat-amount"></p>';
@@ -182,7 +170,8 @@ function updatePlan() {
   });
 
   const total = planTotal();
-  const valid = total > 0 && total <= 100;          // anything not allocated stays in Remaining
+  const allocationValid = total > 0 && total <= 100;
+  const valid = allocationValid && plan.capital > 0;
   const summary = document.querySelector(".plan-summary");
 
   byId("totalPct").textContent = total + "%";
@@ -196,18 +185,36 @@ function updatePlan() {
   if (total === 0) status = t("inv_status_under").replace("{v}", 100);
   else if (total < 100) status = t("inv_status_rest").replace("{v}", 100 - total);
   if (total > 100) status = t("inv_status_over").replace("{v}", total - 100);
+  if (allocationValid && plan.capital === 0) status = t("inv_no_capital");
   if (valid && plan.confirmed) status = t("inv_status_confirmed");
   if (plan.flash) status = plan.flash;
   byId("planStatus").textContent = status;
 
-  byId("confirmBtn").disabled = !valid;          // cannot confirm an empty plan or one over 100%
+  byId("confirmBtn").disabled = !valid;
 }
 
 function setShare(key, value) {
-  const floor = Math.ceil(investedInCategory(key) / plan.capital * 100);
+  const floor = plan.capital ? Math.ceil(investedInCategory(key) / plan.capital * 100) : 0;
   plan.shares[key] = Math.max(floor, Math.min(100, Math.round(Number(value) || 0)));
   plan.confirmed = false;
   plan.flash = "";
+  updatePlan();
+}
+
+async function submitPlan(status, onPlanConfirmed) {
+  const allocations = DEMO.categories.map(function (category) {
+    return { category_id: category.id, allocated: plan.shares[category.key] || 0 };
+  });
+  try {
+    await persistPlan({ status: status, allocations: allocations });
+    plan.confirmed = status === "confirmed";
+    plan.flash = status === "draft" ? t("inv_saved") : "";
+    applyPlan();
+    if (plan.confirmed) onPlanConfirmed();
+    renderAnalytics();
+  } catch (error) {
+    plan.flash = error.message;
+  }
   updatePlan();
 }
 
@@ -224,21 +231,16 @@ function initInvestments(onPlanConfirmed) {
     setShare(key, e.target.checked ? 10 : 0);
   });
 
-  byId("confirmBtn").addEventListener("click", function () {
-    plan.confirmed = true;
-    plan.flash = "";
-    savePlan();
-    applyPlan();
-    onPlanConfirmed();
-    renderAnalytics();
-    updatePlan();
+  byId("confirmBtn").addEventListener("click", async function () {
+    this.disabled = true;
+    await submitPlan("confirmed", onPlanConfirmed);
+    this.disabled = false;
   });
 
-  byId("saveBtn").addEventListener("click", function () {
-    savePlan();
-    plan.flash = t("inv_saved");
-    updatePlan();
-    setTimeout(function () { plan.flash = ""; updatePlan(); }, 2000);
+  byId("saveBtn").addEventListener("click", async function () {
+    this.disabled = true;
+    await submitPlan("draft", onPlanConfirmed);
+    this.disabled = false;
   });
 }
 
@@ -261,7 +263,17 @@ function windows(x, y, w, h, cols, rows, color) {
 }
 
 function projectArt(p) {
-  if (p.image) return '<img src="' + p.image + '" alt="' + p.name + '">';
+  if (p.image) {
+    let imageUrl;
+    try {
+      imageUrl = new URL(p.image, window.location.origin);
+    } catch (error) {
+      if (!(error instanceof TypeError)) throw error;
+    }
+    if (imageUrl && (imageUrl.protocol === "http:" || imageUrl.protocol === "https:")) {
+      return '<img src="' + escapeHtml(imageUrl.href) + '" alt="' + escapeHtml(p.name) + '">';
+    }
+  }
 
   const tones = [
     { sky: "color-mix(in srgb, var(--cta) 22%, var(--section))",    sun: "var(--cta)",     main: "var(--accent)", side: "color-mix(in srgb, var(--accent) 50%, var(--section))" },
@@ -297,7 +309,7 @@ function projectArt(p) {
       '<rect x="168" y="80" width="20" height="14" style="fill:' + c.main + '"/>';
   }
 
-  return '<svg class="art" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + p.name + '">' +
+  return '<svg class="art" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + escapeHtml(p.name) + '">' +
     '<rect width="400" height="240" style="fill:' + c.sky + '"/>' +
     '<circle cx="335" cy="55" r="22" style="fill:' + c.sun + '"/>' +
     shapes +
@@ -325,7 +337,7 @@ function renderProjects() {
   // category filter
   const select = byId("projectFilter");
   select.innerHTML = '<option value="all">' + t("filter_all") + "</option>" +
-    DEMO.categories.map(function (c) { return '<option value="' + c.key + '">' + t(c.key) + "</option>"; }).join("");
+    DEMO.categories.map(function (c) { return '<option value="' + escapeHtml(c.key) + '">' + escapeHtml(t(c.key)) + "</option>"; }).join("");
   select.value = projectView.filter;
 
   const shown = all.filter(function (p) {
@@ -337,9 +349,9 @@ function renderProjects() {
     return '<article class="card project-card">' +
       '<div class="project-media">' + projectArt(p) + statusLabel(p) + "</div>" +
       '<div class="project-body">' +
-        '<span class="project-cat">' + t(p.cat) + "</span>" +
-        "<h3>" + p.name + "</h3>" +
-        '<p class="project-place"><svg class="icon"><use href="#i-pin"/></svg>' + t(p.place) + "</p>" +
+        '<span class="project-cat">' + escapeHtml(t(p.cat)) + "</span>" +
+        "<h3>" + escapeHtml(p.name) + "</h3>" +
+        '<p class="project-place"><svg class="icon"><use href="#i-pin"/></svg>' + escapeHtml(t(p.place)) + "</p>" +
         '<div class="figures">' +
           figure(t("proj_invested"), formatEuro(p.invested), "actual") +
           (done ? figure(t("proj_final_value"), formatEuro(p.target), "actual")
@@ -358,15 +370,17 @@ function renderProjects() {
 
 function openProject(id, flash, focusInvest) {
   const p = projectById(id);
+  if (!p) return;
   const done = p.status === "completed";
   const dialog = byId("projectDialog");
+  const updates = p.updates || [];
 
   dialog.innerHTML =
     '<div class="dialog-media">' + projectArt(p) + statusLabel(p) +
       '<button class="dialog-close" type="button" aria-label="' + t("proj_close") + '"><svg class="icon"><use href="#i-close"/></svg></button></div>' +
-    '<div class="dialog-body">' + (flash ? '<p class="flash" role="status">' + flash + "</p>" : "") +
-      '<div><span class="project-cat">' + t(p.cat) + "</span><h2>" + p.name + "</h2>" +
-        '<p class="project-place"><svg class="icon"><use href="#i-pin"/></svg>' + t(p.place) + "</p></div>" +
+    '<div class="dialog-body">' + (flash ? '<p class="flash" role="status">' + escapeHtml(flash) + "</p>" : "") +
+      '<div><span class="project-cat">' + escapeHtml(t(p.cat)) + "</span><h2>" + escapeHtml(p.name) + "</h2>" +
+        '<p class="project-place"><svg class="icon"><use href="#i-pin"/></svg>' + escapeHtml(t(p.place)) + "</p></div>" +
       '<div class="dialog-figures">' +
         figure(t("proj_invested"), formatEuro(p.invested), "actual") +
         (done ? figure(t("proj_final_value"), formatEuro(p.target), "actual")
@@ -379,7 +393,10 @@ function openProject(id, flash, focusInvest) {
         '<div class="track"><div class="fill" style="width:' + p.progress + '%"></div></div></div>' +
       (done ? "" : investForm(p)) +
       "<div><h3 class=\"mini-title\">" + t("proj_updates") + "</h3><ul class=\"timeline\">" +
-        [1, 2, 3].map(function (n) { return "<li><div>" + t("upd_" + n) + "<span>" + t("when_" + n) + "</span></div></li>"; }).join("") +
+        updates.map(function (update) {
+          return "<li><div>" + escapeHtml(update.title) + "<span>" + escapeHtml(new Date(update.created_at).toLocaleDateString()) + "</span>" +
+            (update.details ? "<p>" + escapeHtml(update.details) + "</p>" : "") + "</div></li>";
+        }).join("") +
       "</ul></div>" +
       '<p class="fineprint">' + t("proj_note") + "</p>" +
     "</div>";
@@ -393,12 +410,12 @@ function openProject(id, flash, focusInvest) {
 function investForm(p) {
   const need = projectNeed(p);
   const max = maxInvest(p);
-  const locked = categoryAvailable(p.cat) <= 0;
+  const locked = !plan.confirmed || categoryAvailable(p.cat) <= 0;
   return '<form class="invest-form" data-project="' + p.id + '" novalidate>' +
     '<h3 class="mini-title">' + t("inv_form_title") + "</h3>" +
     '<p class="fineprint">' + t("inv_form_limit").replace("{need}", formatEuro(need)).replace("{max}", formatEuro(max)) + "</p>" +
     (locked
-      ? '<p class="invest-msg is-error">' + t(categoryBudget(p.cat) > 0 ? "err_full" : "err_nocat").replace("{c}", t(p.cat)) + "</p>"
+      ? '<p class="invest-msg is-error">' + t(!plan.confirmed ? "err_plan_unconfirmed" : categoryBudget(p.cat) > 0 ? "err_full" : "err_nocat").replace("{c}", escapeHtml(t(p.cat))) + "</p>"
       : '<div class="invest-row">' +
           '<label class="money-field"><span>€</span><input class="invest-amount" type="text" inputmode="numeric" autocomplete="off" aria-label="' + t("inv_form_amount") + '"></label>' +
           '<button class="btn btn--ghost btn--small invest-max" type="button">' + t("inv_form_max") + "</button>" +
@@ -409,27 +426,37 @@ function investForm(p) {
 }
 
 // Check the amount, then save it
-function submitInvestment(p, form) {
+async function submitInvestment(p, form) {
   const msg = form.querySelector(".invest-msg");
   const amount = Number(form.querySelector(".invest-amount").value.replace(/\D/g, ""));
   const need = projectNeed(p);
   const available = categoryAvailable(p.cat);
   let error = "";
 
-  if (!amount) error = t("err_empty");
+  if (!plan.confirmed) error = t("err_plan_unconfirmed");
+  else if (!amount) error = t("err_empty");
   else if (amount > need) error = t("err_need").replace("{v}", formatEuro(need));          // never above the required amount
   else if (amount > available) error = t("err_cat").replace("{c}", t(p.cat)).replace("{v}", formatEuro(available));
 
   if (error) { msg.textContent = error; msg.className = "invest-msg is-error"; return; }
 
-  mine[p.id] = myAmount(p.id) + amount;
-  saveMine();
-  syncProjects();                         // moves the project to Completed at 100%
-  refreshAll();                           // counts, bars and numbers everywhere
-
-  let note = t("ok_invest").replace("{v}", formatEuro(amount));
-  if (p.status === "completed") note += " " + t("ok_completed");
-  openProject(p.id, note);
+  const button = form.querySelector('[type="submit"]');
+  button.disabled = true;
+  try {
+    const result = await investInProject(p.id, amount);
+    mine[p.id] = result.my_invested;
+    p.invested = result.invested;
+    p.progress = result.progress;
+    p.status = result.status;
+    refreshAll();
+    let note = t("ok_invest").replace("{v}", formatEuro(amount));
+    if (p.status === "completed") note += " " + t("ok_completed");
+    openProject(p.id, note);
+  } catch (error) {
+    msg.textContent = error.message;
+    msg.className = "invest-msg is-error";
+    button.disabled = false;
+  }
 }
 
 function initInvest() {
@@ -443,7 +470,7 @@ function initInvest() {
   dialog.addEventListener("submit", function (e) {
     e.preventDefault();
     const form = e.target.closest(".invest-form");
-    if (form) submitInvestment(projectById(form.dataset.project), form);
+    if (form) void submitInvestment(projectById(form.dataset.project), form);
   });
 }
 
@@ -451,7 +478,7 @@ function initInvest() {
 function renderMyInvestments() {
   const rows = DEMO.projects.filter(function (p) { return myAmount(p.id) > 0; });
   byId("myInvestList").innerHTML = rows.map(function (p) {
-    return '<li><div class="grow"><strong>' + p.name + "</strong><span>" + t(p.cat) + "</span></div>" +
+    return '<li><div class="grow"><strong>' + escapeHtml(p.name) + "</strong><span>" + escapeHtml(t(p.cat)) + "</span></div>" +
       '<div class="my-amount"><strong>' + formatEuro(myAmount(p.id)) + '</strong><span class="my-status">' + t("status_" + p.status) + "</span></div></li>";
   }).join("") || '<li class="empty-row">' + t("my_empty") + "</li>";
 }
@@ -540,9 +567,36 @@ function renderProfile() {
 function initProfile() {
   byId("nameInput").value = DEMO.fullName;
   byId("emailInput").value = DEMO.email;
+  document.querySelector('input[name="visibility"][value="' + (DEMO.privacy ? "public" : "anon") + '"]').checked = true;
   byId("nameInput").addEventListener("input", renderProfile);
   document.querySelectorAll('input[name="visibility"]').forEach(function (r) {
     r.addEventListener("change", renderProfile);
+  });
+  byId("profileSave").addEventListener("click", async function () {
+    const names = byId("nameInput").value.trim().split(/\s+/);
+    if (names.length < 2) {
+      byId("profile-feedback").textContent = t("profile_name_error");
+      return;
+    }
+    const firstName = names.shift();
+    const lastName = names.join(" ");
+    this.disabled = true;
+    try {
+      const profile = await saveProfile({
+        first_name: firstName,
+        last_name: lastName,
+        privacy: document.querySelector('input[name="visibility"]:checked').value === "public",
+      });
+      DEMO.fullName = profile.first_name + " " + profile.last_name;
+      DEMO.investor = profile.first_name;
+      DEMO.privacy = profile.privacy;
+      renderProfile();
+      byId("profile-feedback").textContent = t("profile_saved");
+    } catch (error) {
+      byId("profile-feedback").textContent = error.message;
+    } finally {
+      this.disabled = false;
+    }
   });
 }
 
@@ -551,56 +605,125 @@ function initProfile() {
 
 function renderAdmin() {
   const a = DEMO.admin;
+  if (!a) {
+    ["adminStats", "planRows", "userRows", "categoryRows", "projectRows", "auditList"].forEach(function (id) {
+      byId(id).innerHTML = "";
+    });
+    return;
+  }
 
   byId("adminStats").innerHTML = [
-    ["adm_stat_users", a.users.length],
-    ["adm_stat_plans", a.plans.length],
-    ["adm_stat_projects", DEMO.projects.length],
-    ["adm_stat_cats", DEMO.categories.length]
+    ["adm_stat_users", a.stats.users],
+    ["adm_stat_plans", a.stats.plans],
+    ["adm_stat_projects", a.stats.projects],
+    ["adm_stat_cats", a.stats.categories]
   ].map(function (s) {
     return '<div class="stat card"><p class="label">' + t(s[0]) + '</p><p class="stat-value">' + s[1] + "</p></div>";
   }).join("");
 
   byId("planRows").innerHTML = a.plans.map(function (p) {
-    return '<li><span class="row-avatar">' + initials(p.who) + "</span>" +
-      '<div class="grow"><strong>' + p.who + "</strong><span>" + formatEuro(p.capital) + " · " + t("adm_cats_n").replace("{n}", p.cats) + "</span></div>" +
-      '<div class="actions"><button class="btn btn--small" type="button">' + t("adm_approve") + "</button>" +
-      '<button class="btn btn--small btn--ghost" type="button">' + t("adm_changes") + "</button></div></li>";
+    return '<li><span class="row-avatar">' + escapeHtml(initials(p.who)) + "</span>" +
+      '<div class="grow"><strong>' + escapeHtml(p.who) + "</strong><span>" + formatEuro(p.capital) + " · " + t("adm_cats_n").replace("{n}", p.cats) + "</span></div>" +
+      '<div class="actions"><button class="btn btn--small" type="button" data-review-plan="' + p.id + '" data-status="confirmed">' + t("adm_approve") + "</button>" +
+      '<button class="btn btn--small btn--ghost" type="button" data-review-plan="' + p.id + '" data-status="cancelled">' + t("adm_reject") + "</button></div></li>";
   }).join("");
 
   byId("userRows").innerHTML = a.users.map(function (u) {
-    return '<li><span class="row-avatar">' + initials(u.name) + "</span>" +
-      '<div class="grow"><strong>' + u.name + "</strong><span>" + t(u.role) + "</span></div>" +
-      '<label class="switch"><input type="checkbox" ' + (u.access ? "checked" : "") + ' aria-label="' + u.name + '"><span></span></label></li>';
+    return '<li><span class="row-avatar">' + escapeHtml(initials(u.name)) + "</span>" +
+      '<div class="grow"><strong>' + escapeHtml(u.name) + '</strong><span>' + t(u.role) + " · " + formatEuro(u.capital) + "</span></div>" +
+      '<button class="link-btn" type="button" data-user-capital="' + u.id + '" data-capital="' + u.capital + '">' + t("adm_set_capital") + "</button>" +
+      '<label class="switch"><input type="checkbox" data-user-access="' + u.id + '" ' + (u.access ? "checked" : "") +
+      (u.id === DEMO.anonymousId ? " disabled" : "") + ' aria-label="' + escapeHtml(u.name) + '"><span></span></label></li>';
   }).join("");
 
   byId("categoryRows").innerHTML = DEMO.categories.map(function (c) {
-    return '<li><div class="grow"><strong>' + t(c.key) + "</strong><span>" + t("inv_hist") + " " + formatPercent(c.historical) + "</span></div>" +
+    return '<li><div class="grow"><strong>' + escapeHtml(t(c.key)) + "</strong><span>" + t("inv_hist") + " " + formatPercent(c.historical) + "</span></div>" +
       '<button class="link-btn" type="button">' + t("adm_edit") + "</button></li>";
   }).join("");
 
   byId("projectRows").innerHTML = DEMO.projects.slice(0, 5).map(function (p) {
-    return '<li><div class="grow"><strong>' + p.name + "</strong><span>" + t("status_" + p.status) + "</span></div>" +
+    return '<li><div class="grow"><strong>' + escapeHtml(p.name) + "</strong><span>" + t("status_" + p.status) + "</span></div>" +
       '<button class="link-btn" type="button">' + t("adm_edit") + "</button></li>";
   }).join("");
 
   byId("auditList").innerHTML = a.audit.map(function (x) {
-    return "<li><span><strong>" + x.who + "</strong> " + t(x.text) + "</span><time>" + x.when + "</time></li>";
+    return "<li><span><strong>" + escapeHtml(x.who) + "</strong> " + escapeHtml(t(x.text)) + "</span><time>" + escapeHtml(x.when) + "</time></li>";
   }).join("");
+}
+
+async function refreshAdmin() {
+  try {
+    DEMO.admin = await getAdminSummary();
+    byId("adminFeedback").textContent = "";
+    renderAdmin();
+  } catch (error) {
+    byId("adminFeedback").textContent = error.message;
+  }
+}
+
+function initAdmin() {
+  byId("planRows").addEventListener("click", async function (event) {
+    const button = event.target.closest("[data-review-plan]");
+    if (!button) return;
+    button.disabled = true;
+    try {
+      await reviewPlan(Number(button.dataset.reviewPlan), button.dataset.status);
+      await refreshAdmin();
+    } catch (error) {
+      byId("adminFeedback").textContent = error.message;
+      button.disabled = false;
+    }
+  });
+
+  byId("userRows").addEventListener("change", async function (event) {
+    const checkbox = event.target.closest("[data-user-access]");
+    if (!checkbox) return;
+    const desired = checkbox.checked;
+    checkbox.checked = !desired;
+    checkbox.disabled = true;
+    try {
+      await updateUserAccess(Number(checkbox.dataset.userAccess), desired);
+      await refreshAdmin();
+    } catch (error) {
+      byId("adminFeedback").textContent = error.message;
+      checkbox.disabled = false;
+    }
+  });
+
+  byId("userRows").addEventListener("click", async function (event) {
+    const button = event.target.closest("[data-user-capital]");
+    if (!button) return;
+    const entered = window.prompt(t("adm_capital_prompt"), button.dataset.capital);
+    if (entered === null) return;
+    const capital = Number(entered);
+    if (!/^\d+$/.test(entered.trim()) || !Number.isSafeInteger(capital)) {
+      byId("adminFeedback").textContent = t("adm_capital_error");
+      return;
+    }
+    button.disabled = true;
+    try {
+      await updateUserCapital(Number(button.dataset.userCapital), capital);
+      await refreshAdmin();
+    } catch (error) {
+      byId("adminFeedback").textContent = error.message;
+      button.disabled = false;
+    }
+  });
 }
 
 
 /* ---------- 7. START-UP ---------- */
 
 // Run once, before the first draw
-export function initSections(onPlanConfirmed) {
+export function initSections(renderDashboard) {
+  dashboardRenderer = renderDashboard;
   loadMine();
-  syncProjects();
   loadPlan();
-  initInvestments(onPlanConfirmed);
+  initInvestments(renderDashboard);
   initProjects();
   initInvest();
   initProfile();
+  initAdmin();
 }
 
 // Run on every language change

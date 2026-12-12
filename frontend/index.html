@@ -49,6 +49,8 @@
       <button class="lang-btn" data-lang="en">EN</button>
       <button class="lang-btn" data-lang="mk">MK</button>
     </div>
+    <span class="app-feedback" id="appFeedback" role="status" aria-live="polite"></span>
+    <button class="btn btn--ghost btn--small" id="logoutBtn" type="button" data-i18n="auth_logout" hidden>Sign out</button>
   </header>
  
  
@@ -101,6 +103,32 @@
   </aside>
  
  
+  <section class="auth-gate" id="authGate" hidden>
+    <div class="card auth-card">
+      <p class="eyebrow" data-i18n="auth_eyebrow">Investor portal</p>
+      <h1 data-i18n="auth_title">Sign in to your account</h1>
+      <p class="lead" data-i18n="auth_lead">Your portfolio data is available after you sign in.</p>
+      <div class="auth-tabs" role="tablist">
+        <button class="btn btn--small is-active" id="loginTab" type="button" data-i18n="auth_signin">Sign in</button>
+        <button class="btn btn--small btn--ghost" id="registerTab" type="button" data-i18n="auth_register">Create account</button>
+      </div>
+      <form id="authForm">
+        <label class="label" for="authEmail" data-i18n="prof_email">Email</label>
+        <input class="input" id="authEmail" type="email" autocomplete="email" required maxlength="255">
+        <div id="registerFields" hidden>
+          <label class="label" for="authFirstName" data-i18n="prof_first_name">First name</label>
+          <input class="input" id="authFirstName" type="text" autocomplete="given-name" maxlength="100">
+          <label class="label" for="authLastName" data-i18n="prof_last_name">Last name</label>
+          <input class="input" id="authLastName" type="text" autocomplete="family-name" maxlength="100">
+        </div>
+        <label class="label" for="authPassword" data-i18n="auth_password">Password</label>
+        <input class="input" id="authPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128">
+        <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
+        <button class="btn" id="authSubmit" type="submit" data-i18n="auth_signin">Sign in</button>
+      </form>
+    </div>
+  </section>
+
   <!-- ========== MAIN CONTENT ========== -->
   <main class="page">
  
@@ -322,7 +350,8 @@
           <input class="input" id="nameInput" type="text">
           <label class="label" for="emailInput" data-i18n="prof_email">Email</label>
           <input class="input" id="emailInput" type="email" readonly>
-          <button class="btn" type="button" data-i18n="prof_save">Save profile</button>
+          <button class="btn" id="profileSave" type="button" data-i18n="prof_save">Save profile</button>
+          <p class="profile-feedback" id="profile-feedback" role="status" aria-live="polite"></p>
         </div>
  
         <div class="card panel">
@@ -382,6 +411,7 @@
         <span class="badge" data-i18n="adm_only">Admin only</span>
       </div>
  
+      <p class="profile-feedback" id="adminFeedback" role="status" aria-live="polite"></p>
       <div class="stats" id="adminStats"></div>
  
       <div class="admin-grid">

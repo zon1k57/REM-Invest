@@ -13,15 +13,40 @@ A starter project with a Python/FastAPI backend managed by `uv` and a framework-
 ```powershell
 cd backend
 uv sync
+Copy-Item .env-example .env
+# Set database credentials in .env, then:
+uv run python -m app.migrate
 uv run uvicorn app.main:app --reload
 ```
 
 The API is available at `http://127.0.0.1:8000`. Interactive API documentation is at `http://127.0.0.1:8000/docs`.
 
+The migration runner creates the MySQL database if needed and applies pending Yoyo migrations, including the SQL in `backend/database/seed.sql`. The demo seed creates one admin account, two regular users, 12 investment plans, and related sample records. Seed account passwords are disabled placeholders, not login credentials. The runner uses `DATABASE_USER`, `DATABASE_PASSWORD`, `DATABASE_HOST`, `DATABASE_PORT`, and `DATABASE_NAME` from `backend/.env`.
+
+Use the following command to set or reset the seeded admin's password. It prompts without echoing the password, only operates on an account already in the `admins` table, and revokes existing sessions:
+
+```powershell
+uv run python -m app.set_admin_password
+```
+
+The API uses Argon2 password hashes and an HttpOnly, server-side session cookie. Set `COOKIE_SECURE=true` when serving the API over HTTPS. The browser frontend and API are currently configured for local development origins (`127.0.0.1:5500` and `localhost:5500`).
+
+Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`. Authenticated portal endpoints provide `GET /api/portal`, `PUT /api/me/profile`, `PUT /api/me/plan`, and `POST /api/projects/{project_id}/investments`. Admin-only endpoints provide `GET /api/admin/summary`, `PATCH /api/admin/users/{user_id}/access`, `PATCH /api/admin/users/{user_id}/capital`, and `PATCH /api/admin/plans/{plan_id}`. Registration does not grant investment capital; an admin must set simulated capital before a user can confirm an investment plan. Project investment amounts and category/project limits are checked server-side.
+
+Create future SQL migrations from `backend` with:
+
+```powershell
+uv run yoyo new --sql --message "describe change" migrations
+```
+
+Add later seed changes as new migrations rather than editing an already-applied migration. Keep `database/schema.sql` as the current schema snapshot in sync with schema migrations.
+
 ## Backend data schemas
 
-`backend/app/schemas.py` currently contains Pydantic v2 request and response schemas for:
+`backend/app/schemas.py` contains Pydantic v2 request and response schemas for:
 
+- Registration, login, current-user, profile, and admin updates
+- Investment plan and project-investment requests
 - `UserCreate` and `UserRead`
 - `CategoryCreate` and `CategoryRead`
 - `CategoryAllocationCreate` and `CategoryAllocationRead`
@@ -31,7 +56,7 @@ The schemas validate field types, required values, string lengths, non-negative 
 
 These are API validation schemas, not database models or migrations. The database remains responsible for foreign keys and unique constraints.
 
-The database schema also includes `investment_plans` and `plan_allocations` for versioned plans, `project_investments` and `project_updates` for project activity, `category_performance` for historical returns, and `audit_logs` for administrative changes. API schemas and endpoints for these records can be added as those features are implemented. `category_allocations` remains the simple per-user allocation table used by the current schemas. When recording project investments, keep `projects.invested` synchronized in the same transaction or calculate it from active investment rows.
+The database schema also includes `investment_plans` and `plan_allocations` for versioned plans, `project_investments` and `project_updates` for project activity, `category_performance` for historical returns, `user_sessions` for revocable sessions, and `audit_logs` for administrative changes. `category_allocations` stores the latest confirmed allocation used to enforce investment limits. Project investments and `projects.invested` are updated together in a transaction.
 
 ## Run the frontend
 
@@ -43,4 +68,4 @@ npm install
 npm run dev
 ```
 
-Open `http://127.0.0.1:5500`. The page requests the backend health endpoint at `http://127.0.0.1:8000/api/health`. Run `npm run build` to create a production build in `frontend/dist`.
+Open `http://127.0.0.1:5500`. The frontend uses the same hostname on port `8000` for authenticated API requests. Run `npm run build` to create a production build in `frontend/dist`.
