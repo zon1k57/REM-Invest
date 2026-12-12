@@ -35,6 +35,11 @@ function setLanguage(lang) {
     el.textContent = t(el.dataset.i18n);
   });
 
+  // Labels read by screen readers
+  document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+    el.setAttribute("aria-label", t(el.dataset.i18nAria));
+  });
+
   // Highlight the active language button
   document.querySelectorAll(".lang-btn").forEach(function (btn) {
     btn.classList.toggle("is-active", btn.dataset.lang === lang);
@@ -121,31 +126,45 @@ function renderDashboard() {
   document.getElementById("statCategories").textContent = selected.length;
   document.getElementById("statProfit").textContent     = formatEuro(profit);
 
-  renderAllocation(selected);
+  renderAllocation();
   renderReturns();
   renderActivity();
 }
 
-// Segmented bar + legend showing how the capital is split
-function renderAllocation(selected) {
+// Segmented bar + legend: % of the TOTAL capital allocated to each section
+function renderAllocation() {
   const bar    = document.getElementById("allocBar");
   const legend = document.getElementById("allocLegend");
   bar.innerHTML = "";
   legend.innerHTML = "";
 
-  selected.forEach(function (c, i) {
-    const seg = document.createElement("span");
-    seg.className = "alloc-seg alloc-seg--" + (i + 1);
-    seg.style.width = c.share + "%";
-    bar.appendChild(seg);
+  let allocated = 0;
 
+  function row(dot, label, share, amount, muted) {
     const li = document.createElement("li");
+    li.className = muted ? "is-muted" : "";
     li.innerHTML =
-      '<span class="dot alloc-seg--' + (i + 1) + '"></span>' +
-      "<span>" + t(c.key) + "</span>" +
-      "<strong>" + c.share + "% · " + formatEuro(DEMO.capital * c.share / 100) + "</strong>";
+      '<span class="dot ' + dot + '"></span>' +
+      "<span>" + label + "</span>" +
+      "<strong>" + formatShare(share) + " · " + formatEuro(amount) + "</strong>";
     legend.appendChild(li);
+  }
+
+  DEMO.categories.forEach(function (c, i) {
+    const amount = categoryAmount(c.key);
+    allocated += amount;
+
+    if (amount > 0) {
+      const seg = document.createElement("span");
+      seg.className = "alloc-seg alloc-seg--" + (i + 1);
+      seg.style.width = (amount / DEMO.capital * 100) + "%";
+      bar.appendChild(seg);
+    }
+    row("alloc-seg--" + (i + 1), t(c.key), c.share, amount, amount === 0);
   });
+
+  const rest = DEMO.capital - allocated;
+  row("dot--rest", t("not_allocated"), rest / DEMO.capital * 100, rest, false);
 }
 
 // One progress row per category, longest bar = best return

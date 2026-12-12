@@ -473,3 +473,41 @@
 .my-status { font-size: .8rem; color: var(--text-soft); }
 .rows .my-amount { text-align: right; display: grid; }
 .rows .empty-row { color: var(--text-soft); justify-content: center; }
+
+/* ---------- PROPERTIES AND THEIR SPLIT ---------- */
+.capital-card .cat-controls { margin-top: 6px; }
+.capital-card .fineprint { margin-top: 10px; }
+
+.prop.is-open { border-color: var(--accent); }
+.prop-head { display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 20px; text-align: left; }
+.prop-name { flex: 1; min-width: 0; display: grid; }
+.prop-name span, .prop-money span { font-size: .85rem; color: var(--text-soft); }
+.prop-money { display: grid; text-align: right; white-space: nowrap; }
+.prop-arrow { width: 18px; height: 18px; color: var(--accent); transition: transform .2s; }
+.prop.is-open .prop-arrow { transform: rotate(90deg); }
+.prop-body { display: grid; gap: 14px; padding: 0 20px 20px; }
+.prop-body .plan-status.is-valid { color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+.plan-summary .mini-title { margin: 0; }
+.section-list { display: grid; gap: 6px; font-size: .9rem; }
+.section-list li { display: flex; justify-content: space-between; gap: 12px; }
+.section-list .is-muted, .alloc-legend .is-muted { opacity: .55; }
+.dot--rest { background: var(--line); }
+
+.empty.card { display: grid; justify-items: center; gap: 16px; }
+
+@media (max-width: 800px) {
+  .prop-head { gap: 10px; padding: 16px 14px; }
+  .prop-body { padding: 0 12px 14px; }
+}
+
+/* let the columns shrink on narrow phones, even with long Macedonian words */
+.invest-layout > * { min-width: 0; }
+#myInvestList, .prop .cat-list { grid-template-columns: minmax(0, 1fr); }
+.invest-layout .capital-card input[type="range"] { min-width: 0; }
+@media (max-width: 800px) {
+  .invest-layout { grid-template-columns: minmax(0, 1fr); }
+  .prop .cat-head { flex-wrap: wrap; row-gap: 4px; }
+  .prop .cat-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .prop .cat-hist { margin-left: 40px; flex-basis: 100%; }
+}
