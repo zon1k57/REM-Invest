@@ -69,6 +69,7 @@ class UserRead(SchemaModel):
 
 class CurrentUserRead(UserRead):
     is_admin: bool
+    investable_percent: int = Field(ge=0, le=100)
 
 
 class LoginRequest(SchemaModel):
@@ -102,6 +103,14 @@ class PlanWrite(SchemaModel):
 
 class ProjectInvestmentCreate(SchemaModel):
     amount: int = Field(gt=0, le=MAX_UNSIGNED_BIGINT)
+
+
+class InvestmentSettingsUpdate(SchemaModel):
+    investable_percent: int = Field(ge=0, le=100)
+
+
+class ProjectSplitsUpdate(SchemaModel):
+    allocations: list[PlanAllocationInput] = Field(min_length=1)
 
 
 class UserAccessUpdate(SchemaModel):

@@ -11,18 +11,22 @@ export const DEMO = {
   anonymousId: 1042,
 
   // Total capital in EUR
-  capital: 200000,
+  capital: 2000000,
+
+  // Starting % of the capital that can be invested (changed in My Investments)
+  investablePercent: 50,
 
   // Investment categories.
   //  - key:        used for the translation lookup (see i18n.js)
   //  - historical: average historical return in %
   //  - history:    the last three years (their average = historical)
-  //  - share:      % of capital the investor allocated (0 = not selected)
+  //  - share:      % of total capital in this section. Calculated from the
+  //                property splits in My Investments, so leave it at 0.
   categories: [
-    { key: "cat_resale",       historical: 18.4, history: [16.2, 18.9, 20.1], share: 30 },
-    { key: "cat_renovation",   historical: 28.6, history: [25.4, 29.3, 31.1], share: 25 },
-    { key: "cat_construction", historical: 31.5, history: [28.0, 32.4, 34.1], share: 30 },
-    { key: "cat_furnishing",   historical: 24.8, history: [22.1, 25.6, 26.7], share: 15 },
+    { key: "cat_resale",       historical: 18.4, history: [16.2, 18.9, 20.1], share: 0 },
+    { key: "cat_renovation",   historical: 28.6, history: [25.4, 29.3, 31.1], share: 0 },
+    { key: "cat_construction", historical: 31.5, history: [28.0, 32.4, 34.1], share: 0 },
+    { key: "cat_furnishing",   historical: 24.8, history: [22.1, 25.6, 26.7], share: 0 },
     { key: "cat_equities",     historical: 11.2, history: [8.9, 12.0, 12.7],  share: 0 },
     { key: "cat_business",     historical: 22.1, history: [19.3, 23.0, 24.0], share: 0 }
   ],

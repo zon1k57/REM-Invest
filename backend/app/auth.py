@@ -55,6 +55,7 @@ def _read_user(connection: Connection, user_id: int) -> CurrentUserRead:
         cursor.execute(
             """
             SELECT u.id, u.first_name, u.last_name, u.email, u.privacy, u.avatar, u.capital,
+                   u.investable_percent,
                    EXISTS (SELECT 1 FROM admins a WHERE a.user_id = u.id) AS is_admin
             FROM users u
             WHERE u.id = %s

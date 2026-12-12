@@ -210,22 +210,29 @@
     <section class="view" id="view-investments" hidden>
       <div class="page-head">
         <p class="eyebrow" data-i18n="nav_investments">My Investments</p>
-        <h1 data-i18n="inv_title">Build your investment plan</h1>
+        <h1 data-i18n="inv_title">Your investments</h1>
         <p class="lead" data-i18n="inv_lead"></p>
       </div>
  
       <div class="invest-layout">
- 
-        <!-- capital -->
+
+        <!-- account: how much of it can be invested -->
         <div class="card capital-card">
           <p class="label" data-i18n="inv_capital">Total capital (EUR)</p>
           <p class="capital-fixed" id="capitalFixed"></p>
+
+          <label class="label" for="pctNumber" data-i18n="inv_pct">How much of it you can invest</label>
+          <div class="cat-controls">
+            <input type="range" id="pctRange" min="0" max="100" step="1" data-i18n-aria="inv_pct">
+            <span class="pct-field"><input type="number" id="pctNumber" min="0" max="100"> %</span>
+          </div>
+          <p class="cat-amount" id="pctAmount"></p>
           <p class="fineprint" data-i18n="inv_capital_hint"></p>
         </div>
  
         <!-- live summary -->
         <aside class="card plan-summary">
-          <h2 data-i18n="inv_summary">Plan summary</h2>
+          <h2 data-i18n="inv_summary">Summary</h2>
           <div class="ring">
             <svg viewBox="0 0 100 100" aria-hidden="true">
               <circle class="ring-track" cx="50" cy="50" r="44"/>
@@ -233,30 +240,23 @@
             </svg>
             <div class="ring-text">
               <strong id="totalPct">0%</strong>
-              <span data-i18n="inv_total">Total allocation</span>
+              <span data-i18n="inv_total">of the limit invested</span>
             </div>
           </div>
           <dl class="plan-numbers">
-            <div><dt data-i18n="inv_allocated">Allocated</dt><dd id="sumAllocated">–</dd></div>
-            <div><dt data-i18n="inv_remaining">Remaining</dt><dd id="sumRemaining">–</dd></div>
-            <div><dt data-i18n="inv_invested">Invested in projects</dt><dd id="sumInvested">–</dd></div>
+            <div><dt data-i18n="inv_allocated">Invested</dt><dd id="sumAllocated">–</dd></div>
+            <div><dt data-i18n="inv_remaining">Left to invest</dt><dd id="sumRemaining">–</dd></div>
+            <div><dt data-i18n="inv_invested">Kept aside</dt><dd id="sumInvested">–</dd></div>
           </dl>
-          <p class="plan-status" id="planStatus"></p>
-          <button class="btn btn--full" id="confirmBtn" type="button">
-            <svg class="icon"><use href="#i-check"/></svg>
-            <span data-i18n="inv_confirm">Confirm plan</span>
-          </button>
-          <button class="btn btn--ghost btn--full" id="saveBtn" type="button" data-i18n="inv_save">Save draft</button>
+          <h3 class="mini-title" data-i18n="inv_sections">Sections, % of total capital</h3>
+          <ul class="section-list" id="sumSections"></ul>
           <p class="fineprint" data-i18n="inv_nofunds"></p>
         </aside>
- 
-        <!-- categories -->
-        <div class="cats">
-          <h2 class="section-title" data-i18n="inv_choose">Categories and allocation</h2>
-          <div class="cat-list" id="catList"></div>
 
-          <h2 class="section-title" data-i18n="my_title">Your project investments</h2>
-          <div class="card"><ul class="rows" id="myInvestList"></ul></div>
+        <!-- properties: click one to split its money -->
+        <div class="cats">
+          <h2 class="section-title" data-i18n="my_title">Your properties</h2>
+          <div class="cat-list" id="myInvestList"></div>
         </div>
       </div>
     </section>

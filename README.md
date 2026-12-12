@@ -31,7 +31,7 @@ uv run python -m app.set_admin_password
 
 The API uses Argon2 password hashes and an HttpOnly, server-side session cookie. Set `COOKIE_SECURE=true` when serving the API over HTTPS. The browser frontend and API are currently configured for local development origins (`127.0.0.1:5500` and `localhost:5500`).
 
-Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`. Authenticated portal endpoints provide `GET /api/portal`, `PUT /api/me/profile`, `PUT /api/me/plan`, and `POST /api/projects/{project_id}/investments`. Admin-only endpoints provide `GET /api/admin/summary`, `PATCH /api/admin/users/{user_id}/access`, `PATCH /api/admin/users/{user_id}/capital`, and `PATCH /api/admin/plans/{plan_id}`. Registration does not grant investment capital; an admin must set simulated capital before a user can confirm an investment plan. Project investment amounts and category/project limits are checked server-side.
+Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`. Authenticated portal endpoints provide `GET /api/portal`, `PUT /api/me/profile`, `PUT /api/me/plan`, `PUT /api/me/investment-settings`, `POST /api/projects/{project_id}/investments`, and `PUT /api/projects/{project_id}/splits`. Admin-only endpoints provide `GET /api/admin/summary`, `PATCH /api/admin/users/{user_id}/access`, `PATCH /api/admin/users/{user_id}/capital`, and `PATCH /api/admin/plans/{plan_id}`. Registration does not grant investment capital; an admin must set simulated capital before a user can invest. The investable percentage and each project's category split are stored in the database, and account/project investment limits are checked server-side.
 
 Create future SQL migrations from `backend` with:
 
@@ -56,7 +56,7 @@ The schemas validate field types, required values, string lengths, non-negative 
 
 These are API validation schemas, not database models or migrations. The database remains responsible for foreign keys and unique constraints.
 
-The database schema also includes `investment_plans` and `plan_allocations` for versioned plans, `project_investments` and `project_updates` for project activity, `category_performance` for historical returns, `user_sessions` for revocable sessions, and `audit_logs` for administrative changes. `category_allocations` stores the latest confirmed allocation used to enforce investment limits. Project investments and `projects.invested` are updated together in a transaction.
+The database schema also includes `investment_plans` and `plan_allocations` for versioned plans, `project_investments` and `project_updates` for project activity, `project_category_splits` for each investor's per-project category split, `category_performance` for historical returns, `user_sessions` for revocable sessions, and `audit_logs` for administrative changes. `users.investable_percent` sets the share of account capital available for investment. Project investments and `projects.invested` are updated together in a transaction.
 
 ## Run the frontend
 

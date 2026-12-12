@@ -21,6 +21,13 @@ function setLanguage(lang) {
   document.querySelectorAll("[data-i18n]").forEach(function (el) {
     el.textContent = t(el.dataset.i18n);
   });
+
+  // Labels read by screen readers
+  document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+    el.setAttribute("aria-label", t(el.dataset.i18nAria));
+  });
+
+  // Highlight the active language button
   document.querySelectorAll(".lang-btn").forEach(function (btn) {
     btn.classList.toggle("is-active", btn.dataset.lang === lang);
   });
@@ -92,31 +99,53 @@ function renderDashboard() {
   document.getElementById("statActive").textContent = DEMO.projects.filter(function (project) { return project.status === "active"; }).length;
   document.getElementById("statCompleted").textContent = DEMO.projects.filter(function (project) { return project.status === "completed"; }).length;
   document.getElementById("statCategories").textContent = selected.length;
-  document.getElementById("statProfit").textContent = formatEuro(profit);
-  renderAllocation(selected);
+  document.getElementById("statProfit").textContent     = formatEuro(profit);
+
+  renderAllocation();
   renderReturns();
   renderActivity();
 }
 
-function renderAllocation(selected) {
-  const bar = document.getElementById("allocBar");
+// Segmented bar + legend: % of the TOTAL capital allocated to each section
+function renderAllocation() {
+  const bar    = document.getElementById("allocBar");
   const legend = document.getElementById("allocLegend");
   bar.innerHTML = "";
   legend.innerHTML = "";
 
-  selected.forEach(function (category, index) {
-    const segment = document.createElement("span");
-    segment.className = "alloc-seg alloc-seg--" + (index + 1);
-    segment.style.width = category.share + "%";
-    bar.appendChild(segment);
+  let allocated = 0;
 
-    const item = document.createElement("li");
-    item.innerHTML =
-      '<span class="dot alloc-seg--' + (index + 1) + '"></span>' +
-      "<span>" + escapeHtml(t(category.key)) + "</span>" +
-      "<strong>" + category.share + "% · " + formatEuro(DEMO.capital * category.share / 100) + "</strong>";
-    legend.appendChild(item);
+  function row(dot, label, share, amount, muted) {
+    const li = document.createElement("li");
+    li.className = muted ? "is-muted" : "";
+    li.innerHTML =
+      '<span class="dot ' + dot + '"></span>' +
+      "<span>" + label + "</span>" +
+      "<strong>" + formatShare(share) + " · " + formatEuro(amount) + "</strong>";
+    legend.appendChild(li);
+  }
+
+  DEMO.categories.forEach(function (c, i) {
+    const amount = (DEMO.categoryAmounts || {})[c.key] || 0;
+    const share = DEMO.capital > 0 ? amount / DEMO.capital * 100 : 0;
+    allocated += amount;
+
+    if (amount > 0) {
+      const seg = document.createElement("span");
+      seg.className = "alloc-seg alloc-seg--" + (i + 1);
+      seg.style.width = share + "%";
+      bar.appendChild(seg);
+    }
+    row("alloc-seg--" + (i + 1), t(c.key), share, amount, amount === 0);
   });
+
+  const rest = Math.max(0, DEMO.capital - allocated);
+  row("dot--rest", t("not_allocated"), DEMO.capital > 0 ? rest / DEMO.capital * 100 : 0, rest, false);
+}
+
+function formatShare(value) {
+  const locale = document.documentElement.lang === "mk" ? "mk-MK" : "en-IE";
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value) + "%";
 }
 
 function renderReturns() {
@@ -171,6 +200,7 @@ function hydratePortal(portal) {
   DEMO.anonymousId = user.id;
   DEMO.privacy = user.privacy;
   DEMO.capital = portal.capital;
+  DEMO.investablePercent = portal.investable_percent;
   DEMO.categories = portal.categories;
   DEMO.years = portal.years;
   DEMO.projects = portal.projects;

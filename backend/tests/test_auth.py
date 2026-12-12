@@ -2,9 +2,15 @@ import unittest
 
 from fastapi import HTTPException, Response
 
-from app.api import save_plan
+from app.api import invest_in_project, save_plan, update_project_splits
 from app.auth import PASSWORD_HASH, _session_digest, login, register
-from app.schemas import LoginRequest, PlanWrite, RegisterRequest
+from app.schemas import (
+    LoginRequest,
+    PlanWrite,
+    ProjectInvestmentCreate,
+    ProjectSplitsUpdate,
+    RegisterRequest,
+)
 
 
 class FakeCursor:
@@ -42,6 +48,7 @@ class FakeConnection:
             "privacy": False,
             "avatar": None,
             "capital": 0,
+            "investable_percent": 50,
             "is_admin": 0,
         }
         self.login_user = None
@@ -51,6 +58,46 @@ class FakeConnection:
 
     def commit(self):
         self.committed = True
+
+
+class FakeInvestmentCursor:
+    def __init__(self, connection):
+        self.connection = connection
+        self.row = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return False
+
+    def execute(self, query, parameters=None):
+        normalized = " ".join(query.split())
+        self.connection.queries.append((normalized, parameters))
+        if normalized.startswith("SELECT capital, investable_percent FROM users"):
+            self.row = {"capital": 1000, "investable_percent": 50}
+        elif normalized.startswith("SELECT p.id, p.price, p.invested FROM projects"):
+            self.row = {"id": 3, "price": 5000, "invested": 1000}
+        elif "SELECT COALESCE(SUM(amount), 0) AS invested FROM project_investments" in normalized:
+            self.row = {"invested": 100}
+        elif "SELECT COALESCE(SUM(amount), 0) AS amount FROM project_investments" in normalized:
+            self.row = {"amount": 100 + self.connection.investment_amount}
+        else:
+            self.row = None
+        if normalized.startswith("INSERT INTO project_investments"):
+            self.connection.investment_amount = parameters[2]
+
+    def fetchone(self):
+        return self.row
+
+
+class FakeInvestmentConnection(FakeConnection):
+    def __init__(self):
+        super().__init__()
+        self.investment_amount = 0
+
+    def cursor(self):
+        return FakeInvestmentCursor(self)
 
 
 class AuthenticationTests(unittest.TestCase):
@@ -109,6 +156,46 @@ class AuthenticationTests(unittest.TestCase):
 
         self.assertEqual(raised.exception.status_code, 401)
         self.assertFalse(any("INSERT INTO user_sessions" in query for query, _ in connection.queries))
+
+    def test_project_investment_uses_percentage_limit_without_confirmed_plan(self):
+        connection = FakeInvestmentConnection()
+        user = type("User", (), {"id": 7})()
+
+        result = invest_in_project(3, ProjectInvestmentCreate(amount=300), user, connection)
+
+        self.assertEqual(result["my_invested"], 400)
+        self.assertEqual(result["invested"], 1300)
+        self.assertTrue(any("INSERT INTO project_investments" in query for query, _ in connection.queries))
+        self.assertFalse(any("investment_plans" in query for query, _ in connection.queries))
+        self.assertTrue(connection.committed)
+
+    def test_project_investment_rejects_amount_over_percentage_limit(self):
+        connection = FakeInvestmentConnection()
+        user = type("User", (), {"id": 7})()
+
+        with self.assertRaises(HTTPException) as raised:
+            invest_in_project(3, ProjectInvestmentCreate(amount=450), user, connection)
+
+        self.assertEqual(raised.exception.status_code, 422)
+        self.assertFalse(any("INSERT INTO project_investments" in query for query, _ in connection.queries))
+
+    def test_project_splits_cannot_exceed_one_hundred_percent(self):
+        class NoDatabase:
+            def cursor(self):
+                raise AssertionError("Invalid split must be rejected before database access")
+
+        payload = ProjectSplitsUpdate(
+            allocations=[
+                {"category_id": 1, "allocated": 70},
+                {"category_id": 2, "allocated": 40},
+            ],
+        )
+        user = type("User", (), {"id": 7})()
+
+        with self.assertRaises(HTTPException) as raised:
+            update_project_splits(3, payload, user, NoDatabase())
+
+        self.assertEqual(raised.exception.status_code, 422)
 
 
 if __name__ == "__main__":

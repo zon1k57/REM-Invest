@@ -55,10 +55,24 @@ export function savePlan(plan) {
   return request("/api/me/plan", { method: "PUT", body: JSON.stringify(plan) });
 }
 
+export function saveInvestmentSettings(investablePercent) {
+  return request("/api/me/investment-settings", {
+    method: "PUT",
+    body: JSON.stringify({ investable_percent: investablePercent }),
+  });
+}
+
 export function investInProject(projectId, amount) {
   return request(`/api/projects/${projectId}/investments`, {
     method: "POST",
     body: JSON.stringify({ amount }),
+  });
+}
+
+export function saveProjectSplits(projectId, allocations) {
+  return request(`/api/projects/${projectId}/splits`, {
+    method: "PUT",
+    body: JSON.stringify({ allocations }),
   });
 }
 

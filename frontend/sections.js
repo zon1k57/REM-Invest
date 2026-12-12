@@ -4,7 +4,8 @@ import {
   getAdminSummary,
   investInProject,
   reviewPlan,
-  savePlan as persistPlan,
+  saveInvestmentSettings,
+  saveProjectSplits,
   saveProfile,
   updateUserAccess,
   updateUserCapital,
@@ -75,25 +76,60 @@ function projectById(id) {
 // Money still needed to reach 100%
 function projectNeed(p) { return Math.max(0, p.target - p.invested); }
 
-// Budget the confirmed plan gave to a category
-function categoryBudget(key) {
-  const c = DEMO.categories.filter(function (x) { return x.key === key; })[0];
-  return Math.round(DEMO.capital * (c ? c.share : 0) / 100);
-}
+/* The investor first chooses what % of the account can be invested. */
+let investPct = DEMO.investablePercent;
+let savedInvestPct = investPct;
 
-// ...minus what is already invested there
-function categoryAvailable(key) {
-  return Math.max(0, categoryBudget(key) - investedInCategory(key));
+function investLimit() { return Math.round(DEMO.capital * investPct / 100); }
+function investLeft()  { return Math.max(0, investLimit() - totalInvested()); }
+
+// The lowest % allowed: money already in properties cannot be taken back here
+function minInvestPct() {
+  return DEMO.capital > 0 ? Math.min(100, Math.ceil(totalInvested() * 100 / DEMO.capital)) : 0;
 }
 
 // The most the investor can put into this project right now
-function maxInvest(p) { return Math.min(projectNeed(p), categoryAvailable(p.cat)); }
+function maxInvest(p) { return Math.min(projectNeed(p), investLeft()); }
+
+/* splits = { projectId: { categoryKey: % of MY money in that property } } */
+const splits = {};
+const savedSplits = {};
+const splitSaveQueues = {};
+
+function splitOf(id) { return splits[id] || {}; }
+
+function splitTotal(id) {
+  return DEMO.categories.reduce(function (sum, c) { return sum + (splitOf(id)[c.key] || 0); }, 0);
+}
+
+// Euros from all properties that are assigned to one category
+function categoryAmount(key) {
+  return Object.keys(mine).reduce(function (sum, id) { return sum + mine[id] * (splitOf(id)[key] || 0) / 100; }, 0);
+}
+
+// share = % of the TOTAL capital. The Dashboard and Analytics read it.
+function applySplits() {
+  const amounts = {};
+  DEMO.categories.forEach(function (c) {
+    amounts[c.key] = categoryAmount(c.key);
+    c.share = DEMO.capital > 0 ? Math.round(amounts[c.key] / DEMO.capital * 1000) / 10 : 0;
+  });
+  DEMO.categoryAmounts = amounts;
+}
 
 function loadMine() {
   Object.keys(mine).forEach(function (id) { delete mine[id]; });
-  DEMO.myInvestments.forEach(function (investment) {
-    mine[investment.project_id] = investment.amount;
+  Object.keys(splits).forEach(function (id) { delete splits[id]; });
+  Object.keys(savedSplits).forEach(function (id) { delete savedSplits[id]; });
+  (DEMO.myInvestments || []).forEach(function (investment) {
+    mine[investment.project_id] = Number(investment.amount);
+    splits[investment.project_id] = { ...(investment.splits || {}) };
+    savedSplits[investment.project_id] = { ...(investment.splits || {}) };
   });
+  investPct = Number(DEMO.investablePercent);
+  if (!Number.isFinite(investPct)) investPct = 50;
+  investPct = Math.max(investPct, minInvestPct());
+  savedInvestPct = investPct;
 }
 
 function refreshAll() {
@@ -108,139 +144,227 @@ function refreshAll() {
 
 /* ---------- 2. MY INVESTMENTS ---------- */
 
-// The plan the investor is editing (kept separate from DEMO until confirmed)
-const plan = { capital: DEMO.capital, shares: {}, confirmed: false, flash: "" };
+let openSplit = null;        // id of the property whose split is open
 
-function loadPlan() {
-  DEMO.categories.forEach(function (c) { plan.shares[c.key] = c.share; });
-  plan.capital = DEMO.capital;
-  plan.confirmed = DEMO.planConfirmed;
+function formatShare(value) {
+  const locale = document.documentElement.lang === "mk" ? "mk-MK" : "en-IE";
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value) + "%";
 }
 
-// Copy the confirmed plan into DEMO so the Dashboard and Analytics use it
-function applyPlan() {
-  DEMO.capital = plan.capital;
-  DEMO.categories.forEach(function (c) { c.share = plan.shares[c.key] || 0; });
+// One category row (checkbox, slider, number) inside an open property
+function splitRow(c) {
+  return '<div class="cat-card" data-key="' + c.key + '">' +
+    '<label class="cat-head">' +
+      '<input type="checkbox" class="cat-check">' +
+      '<span class="cat-box"><svg class="icon"><use href="#i-check"/></svg></span>' +
+      '<span class="cat-name">' + t(c.key) + "</span>" +
+      '<span class="cat-hist">' + t("inv_hist") + " " + formatPercent(c.historical) + "</span>" +
+    "</label>" +
+    '<div class="cat-controls">' +
+      '<input type="range" class="cat-range" min="0" max="100" step="1" aria-label="' + t(c.key) + '">' +
+      '<label class="pct-field"><input type="number" class="cat-number" min="0" max="100" aria-label="' + t(c.key) + ' %"> %</label>' +
+    "</div>" +
+    '<p class="cat-amount"></p>' +
+  "</div>";
 }
 
-function planTotal() {
-  return DEMO.categories.reduce(function (sum, c) { return sum + (plan.shares[c.key] || 0); }, 0);
-}
-
+// Draw the list of properties the investor has put money into
 function renderInvestments() {
-  const list = byId("catList");
-  list.innerHTML = "";
+  const owned = DEMO.projects.filter(function (p) { return myAmount(p.id) > 0; });
+  const list = byId("myInvestList");
 
-  DEMO.categories.forEach(function (c) {
-    const card = document.createElement("article");
-    card.className = "cat-card";
-    card.dataset.key = c.key;
-    card.innerHTML =
-      '<label class="cat-head">' +
-        '<input type="checkbox" class="cat-check">' +
-        '<span class="cat-box"><svg class="icon"><use href="#i-check"/></svg></span>' +
-        '<span class="cat-name">' + escapeHtml(t(c.key)) + "</span>" +
-        '<span class="cat-hist">' + escapeHtml(t("inv_hist")) + " " + formatPercent(c.historical) + "</span>" +
-      "</label>" +
-      '<div class="cat-controls">' +
-        '<input type="range" class="cat-range" min="0" max="100" step="5" aria-label="' + escapeHtml(t(c.key)) + '">' +
-        '<label class="pct-field"><input type="number" class="cat-number" min="0" max="100"> %</label>' +
-      "</div>" +
-      '<p class="cat-amount"></p>';
-    list.appendChild(card);
-  });
+  list.innerHTML = owned.map(function (p) {
+    const open = p.id === openSplit;
+    return '<article class="card prop' + (open ? " is-open" : "") + '" data-id="' + p.id + '">' +
+      '<button class="prop-head" type="button" aria-expanded="' + open + '">' +
+        '<span class="prop-name"><strong>' + p.name + "</strong>" +
+          "<span>" + t(p.place) + " · " + t("status_" + p.status) + "</span></span>" +
+        '<span class="prop-money"><strong>' + formatEuro(myAmount(p.id)) + '</strong><span class="prop-done"></span></span>' +
+        '<svg class="icon prop-arrow"><use href="#i-arrow"/></svg>' +
+      "</button>" +
+      (open ? '<div class="prop-body"><p class="fineprint">' + t("split_hint").replace("{v}", formatEuro(myAmount(p.id))) + "</p>" +
+        '<div class="unit-summary"></div>' +
+        '<div class="cat-list">' + DEMO.categories.map(splitRow).join("") + "</div>" +
+        '<p class="plan-status" role="status"></p></div>' : "") +
+    "</article>";
+  }).join("") ||
+    '<div class="card empty"><p>' + t("my_empty") + '</p><a class="btn" href="#projects">' + t("review_projects") + "</a></div>";
 
   byId("capitalFixed").textContent = formatEuro(DEMO.capital);
-  updatePlan();
-  renderMyInvestments();
+  updateInvestments();
 }
 
-// Refresh every number on the page from the plan
-function updatePlan() {
-  document.querySelectorAll(".cat-card").forEach(function (card) {
-    const share = plan.shares[card.dataset.key] || 0;
-    card.classList.toggle("is-on", share > 0);
-    card.querySelector(".cat-check").checked = share > 0;
-    card.querySelector(".cat-range").value = share;
-    const number = card.querySelector(".cat-number");
-    if (document.activeElement !== number) number.value = share;
-    const inCat = investedInCategory(card.dataset.key);
-    card.querySelector(".cat-amount").innerHTML = "= <strong>" + formatEuro(plan.capital * share / 100) + "</strong>" +
-      (inCat ? '<span class="cat-invested">' + t("inv_cat_invested").replace("{v}", formatEuro(inCat)) + "</span>" : "");
-  });
+// Summary of ONE property: how its money is split between the categories
+function unitSummary(id) {
+  const amount = myAmount(id);
+  let bar = "";
+  let rows = "";
 
-  const total = planTotal();
-  const allocationValid = total > 0 && total <= 100;
-  const valid = allocationValid && plan.capital > 0;
-  const summary = document.querySelector(".plan-summary");
-
-  byId("totalPct").textContent = total + "%";
-  byId("ringFill").style.strokeDashoffset = 276.46 * (1 - Math.min(total, 100) / 100);
-  byId("sumAllocated").textContent = formatEuro(plan.capital * total / 100);
-  byId("sumRemaining").textContent = formatEuro(plan.capital * Math.max(100 - total, 0) / 100);
-  byId("sumInvested").textContent = formatEuro(totalInvested());
-  summary.classList.toggle("is-valid", valid);
-
-  let status = t("inv_status_ok");
-  if (total === 0) status = t("inv_status_under").replace("{v}", 100);
-  else if (total < 100) status = t("inv_status_rest").replace("{v}", 100 - total);
-  if (total > 100) status = t("inv_status_over").replace("{v}", total - 100);
-  if (allocationValid && plan.capital === 0) status = t("inv_no_capital");
-  if (valid && plan.confirmed) status = t("inv_status_confirmed");
-  if (plan.flash) status = plan.flash;
-  byId("planStatus").textContent = status;
-
-  byId("confirmBtn").disabled = !valid;
-}
-
-function setShare(key, value) {
-  const floor = plan.capital ? Math.ceil(investedInCategory(key) / plan.capital * 100) : 0;
-  plan.shares[key] = Math.max(floor, Math.min(100, Math.round(Number(value) || 0)));
-  plan.confirmed = false;
-  plan.flash = "";
-  updatePlan();
-}
-
-async function submitPlan(status, onPlanConfirmed) {
-  const allocations = DEMO.categories.map(function (category) {
-    return { category_id: category.id, allocated: plan.shares[category.key] || 0 };
-  });
-  try {
-    await persistPlan({ status: status, allocations: allocations });
-    plan.confirmed = status === "confirmed";
-    plan.flash = status === "draft" ? t("inv_saved") : "";
-    applyPlan();
-    if (plan.confirmed) onPlanConfirmed();
-    renderAnalytics();
-  } catch (error) {
-    plan.flash = error.message;
+  function row(dot, label, share) {
+    return "<li" + (share ? "" : ' class="is-muted"') + '><span class="dot ' + dot + '"></span><span>' + label + "</span>" +
+      "<strong>" + formatShare(share) + " · " + formatEuro(amount * share / 100) + "</strong></li>";
   }
-  updatePlan();
+
+  DEMO.categories.forEach(function (c, i) {
+    const share = splitOf(id)[c.key] || 0;
+    if (share) bar += '<span class="alloc-seg alloc-seg--' + (i + 1) + '" style="width:' + share + '%"></span>';
+    rows += row("alloc-seg--" + (i + 1), t(c.key), share);
+  });
+  rows += row("dot--rest", t("unit_rest"), 100 - splitTotal(id));
+
+  return '<h3 class="mini-title">' + t("unit_summary") + "</h3>" +
+    '<div class="alloc-bar" aria-hidden="true">' + bar + "</div>" +
+    '<ul class="alloc-legend">' + rows + "</ul>";
 }
 
-function initInvestments(onPlanConfirmed) {
-  const list = byId("catList");
+// Refresh every number on the page (keeps the sliders in place while dragging)
+function updateInvestments() {
+  const invested = totalInvested();
 
-  list.addEventListener("input", function (e) {
+  // how much of the account can be invested
+  const range = byId("pctRange");
+  const number = byId("pctNumber");
+  range.value = investPct;
+  if (document.activeElement !== number || Number(number.value) > 100) number.value = investPct;
+  byId("pctAmount").innerHTML = "= <strong>" + formatEuro(investLimit()) + "</strong>";
+
+  // summary
+  const used = investLimit() ? Math.min(100, Math.round(invested / investLimit() * 100)) : 0;
+  byId("totalPct").textContent = used + "%";
+  byId("ringFill").style.strokeDashoffset = 276.46 * (1 - used / 100);
+  byId("sumAllocated").textContent = formatEuro(invested);
+  byId("sumRemaining").textContent = formatEuro(investLeft());
+  byId("sumInvested").textContent = formatEuro(DEMO.capital - investLimit());
+  byId("sumSections").innerHTML = DEMO.categories.map(function (c) {
+    return "<li" + (c.share ? "" : ' class="is-muted"') + "><span>" + t(c.key) + "</span><strong>" + formatShare(c.share) + "</strong></li>";
+  }).join("");
+
+  // each property
+  document.querySelectorAll(".prop").forEach(function (card) {
+    const id = Number(card.dataset.id);
+    const total = splitTotal(id);
+    card.querySelector(".prop-done").textContent = t("split_done").replace("{v}", total);
+
+    card.querySelectorAll(".cat-card").forEach(function (row) {
+      const share = splitOf(id)[row.dataset.key] || 0;
+      row.classList.toggle("is-on", share > 0);
+      row.querySelector(".cat-check").checked = share > 0;
+      row.querySelector(".cat-check").disabled = share === 0 && total >= 100;
+      row.querySelector(".cat-range").value = share;
+      const field = row.querySelector(".cat-number");
+      if (document.activeElement !== field) field.value = share;
+      row.querySelector(".cat-amount").innerHTML = "= <strong>" + formatEuro(myAmount(id) * share / 100) + "</strong>";
+    });
+
+    const summary = card.querySelector(".unit-summary");
+    if (summary) summary.innerHTML = unitSummary(id);
+
+    const status = card.querySelector(".plan-status");
+    if (status) {
+      status.classList.toggle("is-valid", total === 100);
+      status.textContent = total === 100 ? t("split_full")
+        : t("split_left").replace("{v}", 100 - total).replace("{e}", formatEuro(myAmount(id) * (100 - total) / 100));
+    }
+  });
+}
+
+// One property can never be split into more than 100%
+function setSplit(id, key, value, persist) {
+  const others = splitTotal(id) - (splitOf(id)[key] || 0);
+  const share = Math.max(0, Math.min(100 - others, Math.round(Number(value) || 0)));
+  if (!splits[id]) splits[id] = {};
+  splits[id][key] = share;
+  applySplits();
+  dashboardRenderer();
+  renderAnalytics();
+  updateInvestments();
+  if (persist) void persistSplits(id);
+}
+
+function setInvestPct(value) {
+  investPct = Math.max(minInvestPct(), Math.min(100, Math.round(Number(value) || 0)));
+  updateInvestments();
+}
+
+function persistSplits(id) {
+  const snapshot = { ...splitOf(id) };
+  const allocations = DEMO.categories.map(function (category) {
+    return { category_id: category.id, allocated: snapshot[category.key] || 0 };
+  });
+  splitSaveQueues[id] = (splitSaveQueues[id] || Promise.resolve()).then(async function () {
+    const previous = { ...savedSplits[id] };
+    try {
+      await saveProjectSplits(id, allocations);
+      savedSplits[id] = snapshot;
+      byId("appFeedback").textContent = "";
+    } catch (error) {
+      if (JSON.stringify(splitOf(id)) === JSON.stringify(snapshot)) {
+        splits[id] = previous;
+        applySplits();
+        dashboardRenderer();
+        renderAnalytics();
+        updateInvestments();
+      }
+      byId("appFeedback").textContent = error.message;
+    }
+  });
+}
+
+async function persistInvestPct() {
+  const snapshot = investPct;
+  try {
+    const saved = await saveInvestmentSettings(snapshot);
+    savedInvestPct = saved.investable_percent;
+    DEMO.investablePercent = savedInvestPct;
+    byId("appFeedback").textContent = "";
+  } catch (error) {
+    if (investPct === snapshot) {
+      investPct = savedInvestPct;
+      updateInvestments();
+    }
+    byId("appFeedback").textContent = error.message;
+  }
+}
+
+function initInvestments() {
+  byId("pctRange").addEventListener("input", function (e) { setInvestPct(e.target.value); });
+  byId("pctRange").addEventListener("change", persistInvestPct);
+  byId("pctNumber").addEventListener("input", function (e) { setInvestPct(e.target.value); });
+  byId("pctNumber").addEventListener("change", function () {
+    updateInvestments();
+    void persistInvestPct();
+  });
+
+  const list = byId("myInvestList");
+
+  list.addEventListener("click", function (e) {
+    const head = e.target.closest(".prop-head");
+    if (!head) return;
+    const id = Number(head.closest(".prop").dataset.id);
+    openSplit = openSplit === id ? null : id;
+    renderInvestments();
+    list.querySelector('.prop[data-id="' + id + '"] .prop-head').focus();
+  });
+
+  function changed(e, persist) {
+    const id = Number(e.target.closest(".prop").dataset.id);
     const key = e.target.closest(".cat-card").dataset.key;
-    if (e.target.matches(".cat-range, .cat-number")) setShare(key, e.target.value);
+    setSplit(id, key, e.target.value, persist);
+  }
+  list.addEventListener("input", function (e) {
+    if (e.target.matches(".cat-range, .cat-number")) changed(e, false);
   });
   list.addEventListener("change", function (e) {
+    if (e.target.matches(".cat-range, .cat-number")) {
+      const id = Number(e.target.closest(".prop").dataset.id);
+      const key = e.target.closest(".cat-card").dataset.key;
+      setSplit(id, key, e.target.value, true);
+      e.target.value = splitOf(id)[key] || 0;
+    }
     if (!e.target.matches(".cat-check")) return;
+    const id = Number(e.target.closest(".prop").dataset.id);
     const key = e.target.closest(".cat-card").dataset.key;
-    setShare(key, e.target.checked ? 10 : 0);
-  });
-
-  byId("confirmBtn").addEventListener("click", async function () {
-    this.disabled = true;
-    await submitPlan("confirmed", onPlanConfirmed);
-    this.disabled = false;
-  });
-
-  byId("saveBtn").addEventListener("click", async function () {
-    this.disabled = true;
-    await submitPlan("draft", onPlanConfirmed);
-    this.disabled = false;
+    setSplit(id, key, e.target.checked ? 100 - splitTotal(id) : 0, true);   // ticking takes what is left
   });
 }
 
@@ -410,12 +534,12 @@ function openProject(id, flash, focusInvest) {
 function investForm(p) {
   const need = projectNeed(p);
   const max = maxInvest(p);
-  const locked = !plan.confirmed || categoryAvailable(p.cat) <= 0;
+  const locked = investLeft() <= 0;
   return '<form class="invest-form" data-project="' + p.id + '" novalidate>' +
     '<h3 class="mini-title">' + t("inv_form_title") + "</h3>" +
     '<p class="fineprint">' + t("inv_form_limit").replace("{need}", formatEuro(need)).replace("{max}", formatEuro(max)) + "</p>" +
     (locked
-      ? '<p class="invest-msg is-error">' + t(!plan.confirmed ? "err_plan_unconfirmed" : categoryBudget(p.cat) > 0 ? "err_full" : "err_nocat").replace("{c}", escapeHtml(t(p.cat))) + "</p>"
+      ? '<p class="invest-msg is-error">' + t("err_full") + "</p>"
       : '<div class="invest-row">' +
           '<label class="money-field"><span>€</span><input class="invest-amount" type="text" inputmode="numeric" autocomplete="off" aria-label="' + t("inv_form_amount") + '"></label>' +
           '<button class="btn btn--ghost btn--small invest-max" type="button">' + t("inv_form_max") + "</button>" +
@@ -428,34 +552,37 @@ function investForm(p) {
 // Check the amount, then save it
 async function submitInvestment(p, form) {
   const msg = form.querySelector(".invest-msg");
+  const submit = form.querySelector('[type="submit"]');
   const amount = Number(form.querySelector(".invest-amount").value.replace(/\D/g, ""));
   const need = projectNeed(p);
-  const available = categoryAvailable(p.cat);
+  const available = investLeft();
   let error = "";
 
-  if (!plan.confirmed) error = t("err_plan_unconfirmed");
-  else if (!amount) error = t("err_empty");
+  if (!amount) error = t("err_empty");
   else if (amount > need) error = t("err_need").replace("{v}", formatEuro(need));          // never above the required amount
-  else if (amount > available) error = t("err_cat").replace("{c}", t(p.cat)).replace("{v}", formatEuro(available));
+  else if (amount > available) error = t("err_limit").replace("{v}", formatEuro(available));
 
   if (error) { msg.textContent = error; msg.className = "invest-msg is-error"; return; }
 
-  const button = form.querySelector('[type="submit"]');
-  button.disabled = true;
+  submit.disabled = true;
   try {
     const result = await investInProject(p.id, amount);
     mine[p.id] = result.my_invested;
     p.invested = result.invested;
     p.progress = result.progress;
     p.status = result.status;
+    if (!splits[p.id]) splits[p.id] = {};
+    applySplits();
+    openSplit = p.id;
     refreshAll();
+
     let note = t("ok_invest").replace("{v}", formatEuro(amount));
     if (p.status === "completed") note += " " + t("ok_completed");
     openProject(p.id, note);
-  } catch (error) {
-    msg.textContent = error.message;
+  } catch (requestError) {
+    msg.textContent = requestError.message;
     msg.className = "invest-msg is-error";
-    button.disabled = false;
+    submit.disabled = false;
   }
 }
 
@@ -472,15 +599,6 @@ function initInvest() {
     const form = e.target.closest(".invest-form");
     if (form) void submitInvestment(projectById(form.dataset.project), form);
   });
-}
-
-// List of everything the investor has put into projects
-function renderMyInvestments() {
-  const rows = DEMO.projects.filter(function (p) { return myAmount(p.id) > 0; });
-  byId("myInvestList").innerHTML = rows.map(function (p) {
-    return '<li><div class="grow"><strong>' + escapeHtml(p.name) + "</strong><span>" + escapeHtml(t(p.cat)) + "</span></div>" +
-      '<div class="my-amount"><strong>' + formatEuro(myAmount(p.id)) + '</strong><span class="my-status">' + t("status_" + p.status) + "</span></div></li>";
-  }).join("") || '<li class="empty-row">' + t("my_empty") + "</li>";
 }
 
 function initProjects() {
@@ -718,8 +836,8 @@ function initAdmin() {
 export function initSections(renderDashboard) {
   dashboardRenderer = renderDashboard;
   loadMine();
-  loadPlan();
-  initInvestments(renderDashboard);
+  applySplits();
+  initInvestments();
   initProjects();
   initInvest();
   initProfile();

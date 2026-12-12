@@ -7,10 +7,12 @@ from pymysql.connections import Connection
 from app.auth import CurrentUser
 from app.database import get_db
 from app.schemas import (
+    InvestmentSettingsUpdate,
     PlanReviewUpdate,
     PlanWrite,
     ProfileUpdate,
     ProjectInvestmentCreate,
+    ProjectSplitsUpdate,
     UserAccessUpdate,
     UserCapitalUpdate,
 )
@@ -121,7 +123,28 @@ def get_portal(user: CurrentUser, connection: DbConnection) -> dict[str, Any]:
             """,
             (user.id,),
         )
-        my_investments = cursor.fetchall()
+        my_investments = {
+            row["project_id"]: {
+                "project_id": row["project_id"],
+                "amount": row["amount"],
+                "splits": {},
+            }
+            for row in cursor.fetchall()
+        }
+
+        cursor.execute(
+            """
+            SELECT pcs.project_id, c.name AS category, pcs.allocated
+            FROM project_category_splits pcs
+            JOIN categories c ON c.id = pcs.category_id
+            WHERE pcs.user_id = %s
+            """,
+            (user.id,),
+        )
+        for row in cursor.fetchall():
+            investment = my_investments.get(row["project_id"])
+            if investment is not None:
+                investment["splits"][row["category"]] = row["allocated"]
 
     performance_by_category: dict[int, dict[int, float]] = defaultdict(dict)
     for row in performances:
@@ -198,11 +221,12 @@ def get_portal(user: CurrentUser, connection: DbConnection) -> dict[str, Any]:
     return {
         "user": user.model_dump(),
         "capital": user.capital,
+        "investable_percent": user.investable_percent,
         "plan": plan,
         "years": years,
         "categories": category_data,
         "projects": project_data,
-        "my_investments": my_investments,
+        "my_investments": list(my_investments.values()),
         "activity": activity,
         "is_admin": user.is_admin,
     }
@@ -221,6 +245,47 @@ def update_profile(payload: ProfileUpdate, user: CurrentUser, connection: DbConn
         )
     connection.commit()
     return {"first_name": payload.first_name.strip(), "last_name": payload.last_name.strip(), "privacy": payload.privacy}
+
+
+@router.put("/me/investment-settings")
+def update_investment_settings(
+    payload: InvestmentSettingsUpdate,
+    user: CurrentUser,
+    connection: DbConnection,
+) -> dict[str, int]:
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT capital FROM users WHERE id = %s FOR UPDATE",
+            (user.id,),
+        )
+        account = cursor.fetchone()
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(amount), 0) AS invested
+            FROM project_investments
+            WHERE user_id = %s AND status = 'active'
+            """,
+            (user.id,),
+        )
+        invested = cursor.fetchone()["invested"]
+        if account["capital"] * payload.investable_percent // 100 < invested:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The investment limit cannot be lower than your existing investments",
+            )
+        cursor.execute(
+            "UPDATE users SET investable_percent = %s WHERE id = %s",
+            (payload.investable_percent, user.id),
+        )
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'user', %s, 'user.investable_percent.updated', JSON_OBJECT('investable_percent', %s))
+            """,
+            (user.id, user.id, payload.investable_percent),
+        )
+    connection.commit()
+    return {"investable_percent": payload.investable_percent}
 
 
 @router.put("/me/plan")
@@ -282,26 +347,15 @@ def invest_in_project(
     connection: DbConnection,
 ) -> dict[str, Any]:
     with connection.cursor() as cursor:
-        cursor.execute("SELECT capital FROM users WHERE id = %s FOR UPDATE", (user.id,))
+        cursor.execute(
+            "SELECT capital, investable_percent FROM users WHERE id = %s FOR UPDATE",
+            (user.id,),
+        )
         user_row = cursor.fetchone()
         cursor.execute(
             """
-            SELECT status
-            FROM investment_plans
-            WHERE user_id = %s
-            ORDER BY created_at DESC, id DESC
-            LIMIT 1
-            """,
-            (user.id,),
-        )
-        latest_plan = cursor.fetchone()
-        if latest_plan is None or latest_plan["status"] != "confirmed":
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Confirm an investment plan before investing")
-        cursor.execute(
-            """
-            SELECT p.id, p.category_id, p.price, p.invested, c.name AS category
+            SELECT p.id, p.price, p.invested
             FROM projects p
-            JOIN categories c ON c.id = p.category_id
             WHERE p.id = %s
             FOR UPDATE
             """,
@@ -313,35 +367,22 @@ def invest_in_project(
 
         cursor.execute(
             """
-            SELECT allocated
-            FROM category_allocations
-            WHERE user_id = %s AND category_id = %s
+            SELECT COALESCE(SUM(amount), 0) AS invested
+            FROM project_investments
+            WHERE user_id = %s AND status = 'active'
             """,
-            (user.id, project["category_id"]),
+            (user.id,),
         )
-        category_allocation = cursor.fetchone()
-        if category_allocation is None or category_allocation["allocated"] == 0:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Your confirmed plan has no allocation for this category")
-
-        cursor.execute(
-            """
-            SELECT COALESCE(SUM(pi.amount), 0) AS invested
-            FROM project_investments pi
-            JOIN projects p ON p.id = pi.project_id
-            WHERE pi.user_id = %s AND pi.status = 'active' AND p.category_id = %s
-            """,
-            (user.id, project["category_id"]),
-        )
-        category_invested = cursor.fetchone()["invested"]
-        category_budget = user_row["capital"] * category_allocation["allocated"] // 100
-        category_available = max(0, category_budget - category_invested)
+        total_invested = cursor.fetchone()["invested"]
+        investment_budget = user_row["capital"] * user_row["investable_percent"] // 100
+        account_available = max(0, investment_budget - total_invested)
         project_available = max(0, project["price"] - project["invested"])
-        if payload.amount > category_available or payload.amount > project_available:
+        if payload.amount > account_available or payload.amount > project_available:
             raise HTTPException(
                 status_code=422,
                 detail={
-                    "message": "Investment exceeds the remaining project or category budget",
-                    "category_available": category_available,
+                    "message": "Investment exceeds the remaining account or project budget",
+                    "account_available": account_available,
                     "project_available": project_available,
                 },
             )
@@ -387,6 +428,65 @@ def invest_in_project(
         "status": "completed" if progress == 100 else "active",
         "my_invested": my_total,
     }
+
+
+@router.put("/projects/{project_id}/splits")
+def update_project_splits(
+    project_id: int,
+    payload: ProjectSplitsUpdate,
+    user: CurrentUser,
+    connection: DbConnection,
+) -> dict[str, Any]:
+    allocation_ids = [allocation.category_id for allocation in payload.allocations]
+    if len(allocation_ids) != len(set(allocation_ids)):
+        raise HTTPException(status_code=422, detail="Each category may be allocated once")
+    total = sum(allocation.allocated for allocation in payload.allocations)
+    if total > 100:
+        raise HTTPException(status_code=422, detail="Project category splits cannot exceed 100%")
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM projects WHERE id = %s", (project_id,))
+        if cursor.fetchone() is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(amount), 0) AS invested
+            FROM project_investments
+            WHERE user_id = %s AND project_id = %s AND status = 'active'
+            """,
+            (user.id, project_id),
+        )
+        if cursor.fetchone()["invested"] == 0:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Invest in this project before splitting it")
+
+        cursor.execute("SELECT id FROM categories")
+        existing_ids = {row["id"] for row in cursor.fetchall()}
+        if not set(allocation_ids).issubset(existing_ids):
+            raise HTTPException(status_code=422, detail="Unknown category")
+
+        cursor.execute(
+            "DELETE FROM project_category_splits WHERE user_id = %s AND project_id = %s",
+            (user.id, project_id),
+        )
+        cursor.executemany(
+            """
+            INSERT INTO project_category_splits (user_id, project_id, category_id, allocated)
+            VALUES (%s, %s, %s, %s)
+            """,
+            [
+                (user.id, project_id, allocation.category_id, allocation.allocated)
+                for allocation in payload.allocations
+            ],
+        )
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'project', %s, 'project.investment.splits.updated', JSON_OBJECT('allocation_total', %s))
+            """,
+            (user.id, project_id, total),
+        )
+    connection.commit()
+    return {"project_id": project_id, "allocation_total": total}
 
 
 @router.get("/admin/summary")
@@ -508,9 +608,26 @@ def update_user_capital(
     connection: DbConnection,
 ) -> dict[str, int]:
     with connection.cursor() as cursor:
-        cursor.execute("SELECT id FROM users WHERE id = %s", (user_id,))
-        if cursor.fetchone() is None:
+        cursor.execute(
+            "SELECT capital, investable_percent FROM users WHERE id = %s FOR UPDATE",
+            (user_id,),
+        )
+        user_row = cursor.fetchone()
+        if user_row is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(amount), 0) AS invested
+            FROM project_investments
+            WHERE user_id = %s AND status = 'active'
+            """,
+            (user_id,),
+        )
+        if payload.capital * user_row["investable_percent"] // 100 < cursor.fetchone()["invested"]:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Capital cannot be reduced below the user's existing investments",
+            )
         cursor.execute("UPDATE users SET capital = %s WHERE id = %s", (payload.capital, user_id))
         cursor.execute(
             "UPDATE investment_plans SET capital = %s WHERE user_id = %s AND status = 'draft'",
