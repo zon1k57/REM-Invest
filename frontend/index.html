@@ -4,16 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>REM Invest – Private Investor Portal</title>
-
+ 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-
+ 
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./sections.css">
 </head>
 <body>
-
+ 
   <!-- ICONS (sprite) – reuse with <svg><use href="#i-name"/></svg> -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-dashboard" viewBox="0 0 24 24"><path d="M4 13h6V4H4v9zm0 7h6v-5H4v5zm9 0h7v-9h-7v9zm0-16v5h7V4h-7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
@@ -31,30 +31,30 @@
     <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6-5.6 6-10.5a6 6 0 10-12 0C6 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
-
-
+ 
+ 
   <!-- ========== TOP BAR ========== -->
   <header class="topbar">
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
       <svg class="icon"><use href="#i-menu"/></svg>
       <span data-i18n="menu">Menu</span>
     </button>
-
+ 
     <a class="brand" href="#dashboard">
       <span class="brand-mark">R</span>
       <span class="brand-text">REM <em>Invest</em></span>
     </a>
-
+ 
     <div class="lang-switch" role="group" aria-label="Language">
       <button class="lang-btn" data-lang="en">EN</button>
       <button class="lang-btn" data-lang="mk">MK</button>
     </div>
   </header>
-
-
+ 
+ 
   <!-- ========== SIDE DRAWER (opens from the left) ========== -->
   <div class="overlay" id="overlay"></div>
-
+ 
   <aside class="drawer" id="drawer" aria-hidden="true">
     <div class="drawer-head">
       <span class="drawer-title" data-i18n="navigate">Navigate</span>
@@ -62,7 +62,7 @@
         <svg class="icon"><use href="#i-close"/></svg>
       </button>
     </div>
-
+ 
     <nav class="drawer-nav">
       <a class="nav-link" href="#dashboard" data-view="dashboard" style="--i:0">
         <span class="nav-num">01</span>
@@ -96,23 +96,23 @@
         <span class="nav-tag" data-i18n="admin_tag">Admin</span>
       </a>
     </nav>
-
+ 
     <p class="drawer-note" data-i18n="demo_note">Demo environment. All figures are simulated.</p>
   </aside>
-
-
+ 
+ 
   <!-- ========== MAIN CONTENT ========== -->
   <main class="page">
-
+ 
     <!-- ----- DASHBOARD (functional) ----- -->
     <section class="view" id="view-dashboard">
-
+ 
       <div class="page-head">
         <p class="eyebrow"><span data-i18n="welcome">Welcome back,</span> <span id="investorName"></span></p>
         <h1 data-i18n="dash_title">Your portfolio at a glance</h1>
         <span class="badge" data-i18n="demo_badge">Demo · simulated figures</span>
       </div>
-
+ 
       <!-- Hero: capital -->
       <div class="hero card">
         <div class="hero-main">
@@ -127,7 +127,7 @@
           <p class="fineprint" data-i18n="return_note">Based on your allocation. Historical results are not a guarantee.</p>
         </div>
       </div>
-
+ 
       <!-- Stat tiles -->
       <div class="stats">
         <div class="stat card">
@@ -147,10 +147,10 @@
           <p class="stat-value" id="statProfit">–</p>
         </div>
       </div>
-
+ 
       <!-- Two columns: returns + activity -->
       <div class="columns">
-
+ 
         <div class="card panel">
           <div class="panel-head">
             <h2 data-i18n="returns_title">Return by category</h2>
@@ -158,7 +158,7 @@
           </div>
           <ul class="returns" id="returnsList"></ul>
         </div>
-
+ 
         <div class="card panel">
           <div class="panel-head">
             <h2 data-i18n="activity_title">Recent activity</h2>
@@ -169,15 +169,15 @@
             <svg class="icon"><use href="#i-arrow"/></svg>
           </a>
         </div>
-
+ 
       </div>
-
+ 
       <p class="disclaimer" data-i18n="disclaimer">
         All figures shown are simulated for demonstration. Historical returns are not guarantees. No funds are transferred through this portal.
       </p>
     </section>
-
-
+ 
+ 
     <!-- ----- MY INVESTMENTS ----- -->
     <section class="view" id="view-investments" hidden>
       <div class="page-head">
@@ -185,9 +185,9 @@
         <h1 data-i18n="inv_title">Build your investment plan</h1>
         <p class="lead" data-i18n="inv_lead"></p>
       </div>
-
+ 
       <div class="invest-layout">
-
+ 
         <!-- capital -->
         <div class="card capital-card">
           <label class="label" for="capitalInput" data-i18n="inv_capital">Total capital (EUR)</label>
@@ -197,7 +197,7 @@
           </div>
           <p class="fineprint" data-i18n="inv_capital_hint"></p>
         </div>
-
+ 
         <!-- live summary -->
         <aside class="card plan-summary">
           <h2 data-i18n="inv_summary">Plan summary</h2>
@@ -223,7 +223,7 @@
           <button class="btn btn--ghost btn--full" id="saveBtn" type="button" data-i18n="inv_save">Save draft</button>
           <p class="fineprint" data-i18n="inv_nofunds"></p>
         </aside>
-
+ 
         <!-- categories -->
         <div class="cats">
           <h2 class="section-title" data-i18n="inv_choose">Categories and allocation</h2>
@@ -231,8 +231,8 @@
         </div>
       </div>
     </section>
-
-
+ 
+ 
     <!-- ----- PROJECTS ----- -->
     <section class="view" id="view-projects" hidden>
       <div class="page-head">
@@ -240,7 +240,7 @@
         <h1 data-i18n="proj_title">Explore projects</h1>
         <p class="lead" data-i18n="proj_lead"></p>
       </div>
-
+ 
       <div class="toolbar">
         <div class="tabs" role="tablist">
           <button class="tab" role="tab" data-tab="active"><span data-i18n="tab_active">Active</span> <b id="countActive"></b></button>
@@ -248,15 +248,15 @@
         </div>
         <select class="select" id="projectFilter" aria-label="Category"></select>
       </div>
-
+ 
       <div class="project-grid" id="projectGrid"></div>
       <p class="disclaimer" data-i18n="proj_note"></p>
     </section>
-
+ 
     <!-- Project detail window -->
     <dialog class="dialog" id="projectDialog"></dialog>
-
-
+ 
+ 
     <!-- ----- ANALYTICS ----- -->
     <section class="view" id="view-analytics" hidden>
       <div class="page-head">
@@ -264,10 +264,10 @@
         <h1 data-i18n="ana_title">Performance analytics</h1>
         <p class="lead" data-i18n="ana_lead"></p>
       </div>
-
+ 
       <!-- what the four figure types mean -->
       <div class="type-legend" id="typeLegend"></div>
-
+ 
       <div class="analytics-top">
         <div class="card sim-card">
           <span class="type-badge type-badge--simulated" data-i18n="type_simulated">Simulated</span>
@@ -283,7 +283,7 @@
           <ul class="returns" id="contribList"></ul>
         </div>
       </div>
-
+ 
       <div class="card panel">
         <div class="panel-head">
           <h2 data-i18n="ana_table">Historical performance by category</h2>
@@ -293,27 +293,22 @@
           <table class="table" id="histTable"></table>
         </div>
       </div>
-
+ 
       <h2 class="section-title" data-i18n="ana_insights">Insights</h2>
       <div class="insights" id="insightList"></div>
     </section>
-
-
+ 
+ 
     <!-- ----- PROFILE AND PRIVACY ----- -->
     <section class="view" id="view-profile" hidden>
       <div class="page-head">
-<<<<<<< HEAD
-        <p class="eyebrow" data-i18n="profile_eyebrow">YOUR ACCOUNT</p>
-        <h1 data-i18n="nav_profile">Profile and Privacy</h1>
-        <p class="profile-intro" data-i18n="profile_intro">Manage your personal details and privacy preferences.</p>
-=======
         <p class="eyebrow" data-i18n="nav_profile">Profile and Privacy</p>
         <h1 data-i18n="prof_title">Profile and privacy</h1>
         <p class="lead" data-i18n="prof_lead"></p>
       </div>
-
+ 
       <div class="profile-grid">
-
+ 
         <div class="card panel">
           <div class="avatar-row">
             <span class="avatar" id="avatar">FF</span>
@@ -328,7 +323,7 @@
           <input class="input" id="emailInput" type="email" readonly>
           <button class="btn" type="button" data-i18n="prof_save">Save profile</button>
         </div>
-
+ 
         <div class="card panel">
           <h2 data-i18n="vis_title">Visibility</h2>
           <div class="choice-group">
@@ -352,7 +347,7 @@
             <p class="preview-name" id="previewName"></p>
           </div>
         </div>
-
+ 
         <div class="card panel">
           <h2 data-i18n="priv_title">Always private</h2>
           <p class="fineprint" data-i18n="priv_text"></p>
@@ -362,7 +357,7 @@
             <li><svg class="icon"><use href="#i-lock"/></svg><span data-i18n="priv_fin">Financial data</span></li>
           </ul>
         </div>
-
+ 
         <div class="card panel panel--later">
           <h2 data-i18n="later_title">Coming in a later phase</h2>
           <ul class="later-list">
@@ -372,72 +367,11 @@
             <li><span data-i18n="later_4"></span><i data-i18n="later_tag">Later</i></li>
           </ul>
         </div>
-
->>>>>>> origin/feature/david
+ 
       </div>
-
-      <form class="profile-layout" id="profile-settings">
-        <section class="card profile-panel">
-          <div class="panel-head">
-            <div>
-              <p class="label" data-i18n="profile_details_label">ACCOUNT</p>
-              <h2 data-i18n="profile_details_title">Personal details</h2>
-            </div>
-            <span class="tag" data-i18n="profile_demo_tag">Demo profile</span>
-          </div>
-
-          <div class="profile-fields">
-            <div class="profile-field">
-              <label for="profile-first-name" data-i18n="profile_first_name">First name</label>
-              <input id="profile-first-name" name="firstName" autocomplete="given-name" required />
-            </div>
-            <div class="profile-field">
-              <label for="profile-last-name" data-i18n="profile_last_name">Last name</label>
-              <input id="profile-last-name" name="lastName" autocomplete="family-name" required />
-            </div>
-            <div class="profile-field">
-              <label for="profile-username" data-i18n="profile_username">Username</label>
-              <input id="profile-username" name="username" autocomplete="username" required />
-            </div>
-            <div class="profile-field">
-              <label for="profile-email" data-i18n="profile_email">Email address</label>
-              <input id="profile-email" name="email" type="email" autocomplete="email" required />
-            </div>
-          </div>
-        </section>
-
-        <section class="card profile-panel privacy-panel">
-          <div class="panel-head">
-            <div>
-              <p class="label" data-i18n="privacy_label">PREFERENCES</p>
-              <h2 data-i18n="privacy_title">Privacy</h2>
-            </div>
-          </div>
-
-          <label class="privacy-option" for="profile-visibility">
-            <input id="profile-visibility" name="profileVisibility" type="checkbox" />
-            <span>
-              <strong data-i18n="privacy_visibility">Share my profile with project teams</strong>
-              <small data-i18n="privacy_visibility_help">When enabled, your name and email can be shared with teams managing your investments.</small>
-            </span>
-          </label>
-
-          <label class="privacy-option" for="profile-updates">
-            <input id="profile-updates" name="accountUpdates" type="checkbox" checked />
-            <span>
-              <strong data-i18n="privacy_updates">Receive account updates</strong>
-              <small data-i18n="privacy_updates_help">Get important updates about your account and investments.</small>
-            </span>
-          </label>
-
-          <p class="profile-note" data-i18n="profile_demo_note">This demo does not yet save profile or privacy changes.</p>
-          <button class="btn profile-save" type="submit" data-i18n="profile_save">Save changes</button>
-          <p class="profile-feedback" id="profile-feedback" role="status" aria-live="polite"></p>
-        </section>
-      </form>
     </section>
-
-
+ 
+ 
     <!-- ----- ADMIN PANEL ----- -->
     <section class="view" id="view-admin" hidden>
       <div class="page-head">
@@ -446,11 +380,11 @@
         <p class="lead" data-i18n="adm_lead"></p>
         <span class="badge" data-i18n="adm_only">Admin only</span>
       </div>
-
+ 
       <div class="stats" id="adminStats"></div>
-
+ 
       <div class="admin-grid">
-
+ 
         <div class="card panel admin-wide">
           <div class="panel-head">
             <h2 data-i18n="adm_plans">Plans awaiting review</h2>
@@ -458,14 +392,14 @@
           </div>
           <ul class="rows" id="planRows"></ul>
         </div>
-
+ 
         <div class="card panel">
           <div class="panel-head">
             <h2 data-i18n="adm_users">Users and access</h2>
           </div>
           <ul class="rows" id="userRows"></ul>
         </div>
-
+ 
         <div class="card panel">
           <div class="panel-head">
             <h2 data-i18n="adm_categories">Categories</h2>
@@ -473,7 +407,7 @@
           </div>
           <ul class="rows" id="categoryRows"></ul>
         </div>
-
+ 
         <div class="card panel">
           <div class="panel-head">
             <h2 data-i18n="adm_projects">Project records</h2>
@@ -481,7 +415,7 @@
           </div>
           <ul class="rows" id="projectRows"></ul>
         </div>
-
+ 
         <div class="card panel">
           <div class="panel-head">
             <h2 data-i18n="adm_updates">Updates and performance data</h2>
@@ -493,13 +427,13 @@
           <h3 class="mini-title" data-i18n="adm_audit">Audit trail</h3>
           <ul class="audit" id="auditList"></ul>
         </div>
-
+ 
       </div>
     </section>
-
+ 
   </main>
-
-
+ 
+ 
   <!-- ========== MOBILE BOTTOM BAR (fixed to the bottom of the screen) ========== -->
   <nav class="bottom-bar" aria-label="Main">
     <a class="bar-link" href="#dashboard" data-view="dashboard">
@@ -527,10 +461,7 @@
       <span data-i18n="nav_admin">Admin Panel</span>
     </a>
   </nav>
-
-  <script src="./data.js"></script>
-  <script src="./i18n.js"></script>
-  <script src="./sections.js"></script>
-  <script src="./main.js"></script>
+ 
+  <script type="module" src="./main.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
    All figures are simulated.
    ========================================================== */
 
-const DEMO = {
+export const DEMO = {
 
   investor: "Filip",
   fullName: "Filip Filipovski",

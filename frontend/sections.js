@@ -1,3 +1,6 @@
+import { DEMO } from "./data.js";
+import { formatEuro, formatPercent, t } from "./shared.js";
+
 /* ==========================================================
    SECTIONS SCRIPT
    Draws and runs the pages other than the Dashboard.
@@ -133,7 +136,7 @@ function setShare(key, value) {
   updatePlan();
 }
 
-function initInvestments() {
+function initInvestments(onPlanConfirmed) {
   const list = byId("catList");
 
   list.addEventListener("input", function (e) {
@@ -158,7 +161,7 @@ function initInvestments() {
     plan.flash = "";
     savePlan();
     applyPlan();
-    renderDashboard();
+    onPlanConfirmed();
     renderAnalytics();
     updatePlan();
   });
@@ -449,15 +452,15 @@ function renderAdmin() {
 /* ---------- 7. START-UP ---------- */
 
 // Run once, before the first draw
-function initSections() {
+export function initSections(onPlanConfirmed) {
   loadPlan();
-  initInvestments();
+  initInvestments(onPlanConfirmed);
   initProjects();
   initProfile();
 }
 
 // Run on every language change
-function renderSections() {
+export function renderSections() {
   renderInvestments();
   renderProjects();
   renderAnalytics();

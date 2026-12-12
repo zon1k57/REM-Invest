@@ -1,6 +1,6 @@
 import { DEMO } from "./data.js";
-import { TEXT } from "./i18n.js";
-import { createStatCard } from "./components/stat-card.js";
+import { formatEuro, formatPercent, setCurrentLang, t } from "./shared.js";
+import { initSections, renderSections } from "./sections.js";
 
 /* ==========================================================
    MAIN SCRIPT
@@ -12,24 +12,8 @@ import { createStatCard } from "./components/stat-card.js";
 
 /* ---------- 1. LANGUAGE ---------- */
 
-let currentLang = "en";
-
-function t(key) {
-  return TEXT[currentLang][key] || key;
-}
-
-function formatEuro(amount) {
-  const locale = currentLang === "mk" ? "de-DE" : "en-IE";   // de-DE gives 200.000 like the video
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(amount) + " €";
-}
-
-function formatPercent(value) {
-  const locale = currentLang === "mk" ? "mk-MK" : "en-IE";
-  return "+" + new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value) + "%";
-}
-
 function setLanguage(lang) {
-  currentLang = lang;
+  setCurrentLang(lang);
   document.documentElement.lang = lang;
 
   try { localStorage.setItem("rem-lang", lang); } catch (e) { /* storage blocked – ignore */ }
@@ -76,10 +60,13 @@ document.getElementById("closeBtn").addEventListener("click", closeDrawer);
 overlay.addEventListener("click", closeDrawer);
 document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeDrawer(); });
 
-document.getElementById("profile-settings").addEventListener("submit", function (e) {
-  e.preventDefault();
-  document.getElementById("profile-feedback").textContent = t("profile_demo_note");
-});
+const profileSettings = document.getElementById("profile-settings");
+if (profileSettings) {
+  profileSettings.addEventListener("submit", function (e) {
+    e.preventDefault();
+    document.getElementById("profile-feedback").textContent = t("profile_demo_note");
+  });
+}
 
 
 /* ---------- 3. ROUTING ---------- */
@@ -125,8 +112,8 @@ function renderDashboard() {
   document.getElementById("weightedReturn").textContent = formatPercent(weighted);
 
   // Stats
-  document.getElementById("statActive").textContent     = DEMO.activeProjects;
-  document.getElementById("statCompleted").textContent  = DEMO.completedProjects;
+  document.getElementById("statActive").textContent     = DEMO.projects.filter(function (p) { return p.status === "active"; }).length;
+  document.getElementById("statCompleted").textContent  = DEMO.projects.filter(function (p) { return p.status === "completed"; }).length;
   document.getElementById("statCategories").textContent = selected.length;
   document.getElementById("statProfit").textContent     = formatEuro(profit);
 
@@ -201,6 +188,6 @@ try {
   savedView = localStorage.getItem("rem-view") || "dashboard";
 } catch (e) { /* ignore */ }
 
-initSections();                                   // see sections.js
+initSections(renderDashboard);
 setLanguage(savedLang === "mk" ? "mk" : "en");
 showView(location.hash.replace("#", "") || savedView);
