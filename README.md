@@ -20,7 +20,7 @@ The API is available at `http://127.0.0.1:8000`. Interactive API documentation i
 
 ## Backend data schemas
 
-`backend/app/schemas.py` contains Pydantic v2 request and response schemas corresponding to the tables in `backend/database/schema.sql`:
+`backend/app/schemas.py` currently contains Pydantic v2 request and response schemas for:
 
 - `UserCreate` and `UserRead`
 - `CategoryCreate` and `CategoryRead`
@@ -30,6 +30,8 @@ The API is available at `http://127.0.0.1:8000`. Interactive API documentation i
 The schemas validate field types, required values, string lengths, non-negative amounts, and allocation percentages from 0 to 100. `UserCreate.password` is a `SecretStr`; password hashing must happen in the authentication/service layer. `UserRead` intentionally has no password field and contains private investor data, so use it only for the authenticated investor's own response. The allocation create schema omits `user_id`; derive that ID from the authenticated user, not from client input.
 
 These are API validation schemas, not database models or migrations. The database remains responsible for foreign keys and unique constraints.
+
+The database schema also includes `investment_plans` and `plan_allocations` for versioned plans, `project_investments` and `project_updates` for project activity, `category_performance` for historical returns, and `audit_logs` for administrative changes. API schemas and endpoints for these records can be added as those features are implemented. `category_allocations` remains the simple per-user allocation table used by the current schemas. When recording project investments, keep `projects.invested` synchronized in the same transaction or calculate it from active investment rows.
 
 ## Run the frontend
 
