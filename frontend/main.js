@@ -1,5 +1,9 @@
 import { DEMO } from "./data.js";
 import { TEXT } from "./i18n.js";
+<<<<<<< HEAD
+=======
+import { createStatCard } from "./components/stat-card.js";
+>>>>>>> feature/david
 
 /* ==========================================================
    MAIN SCRIPT
@@ -119,10 +123,17 @@ function renderDashboard() {
   document.getElementById("weightedReturn").textContent = formatPercent(weighted);
 
   // Stats
-  document.getElementById("statActive").textContent     = DEMO.activeProjects;
-  document.getElementById("statCompleted").textContent  = DEMO.completedProjects;
-  document.getElementById("statCategories").textContent = selected.length;
-  document.getElementById("statProfit").textContent     = formatEuro(profit);
+  const stats = [
+    [t("stat_active"), DEMO.activeProjects],
+    [t("stat_completed"), DEMO.completedProjects],
+    [t("stat_categories"), selected.length],
+    [t("stat_profit"), formatEuro(profit)]
+  ];
+  document.getElementById("stats").replaceChildren(
+    ...stats.map(function (stat) {
+      return createStatCard(stat[0], stat[1]);
+    })
+  );
 
   renderAllocation(selected);
   renderReturns();
