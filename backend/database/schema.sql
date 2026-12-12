@@ -32,17 +32,8 @@ CREATE TABLE IF NOT EXISTS projects (
     category_id BIGINT UNSIGNED NOT NULL,
     name        VARCHAR(255) NOT NULL,
     price       BIGINT UNSIGNED NOT NULL,
+    invested    BIGINT UNSIGNED NOT NULL DEFAULT 0,
     location    VARCHAR(255) NOT NULL,
     image       VARCHAR(500) NULL,
-    treshold    BIGINT UNSIGNED NOT NULL DEFAULT 0,
     CONSTRAINT fk_project_category FOREIGN KEY (category_id) REFERENCES categories(id)
 );
-
-CREATE TABLE IF NOT EXISTS project_allocations {
-    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY_KEY,
-    user_id BIGINT UNSIGNED NOT NULL,
-    project_id BIGINT UNSIGNED NOT NULL,
-    allocated BIGINT UNSIGNED DEFAULT 0,
-    CONSTRAINT fk_project_alloc_user FOREIGN KEY (user_id) REFERENCES users(id),
-    CONSTRAINT fk_project_alloc_project FOREIGN KEY (project_id) REFERENCES projects(id),
-}
