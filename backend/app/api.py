@@ -1,0 +1,601 @@
+from collections import defaultdict
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from pymysql.connections import Connection
+
+from app.auth import CurrentUser
+from app.database import get_db
+from app.schemas import (
+    PlanReviewUpdate,
+    PlanWrite,
+    ProfileUpdate,
+    ProjectInvestmentCreate,
+    UserAccessUpdate,
+    UserCapitalUpdate,
+)
+
+router = APIRouter(prefix="/api", tags=["portal"])
+DbConnection = Annotated[Connection, Depends(get_db)]
+LOCATION_KEYS = {
+    "Skopje Center": "loc_center",
+    "Karpos": "loc_karpos",
+    "Kisela Voda": "loc_kisela",
+    "Aerodrom": "loc_aerodrom",
+    "Balkans": "loc_region",
+    "Ohrid": "loc_ohrid",
+}
+
+
+def _admin_user(user: CurrentUser) -> CurrentUser:
+    if not user.is_admin:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Admin access required")
+    return user
+
+
+AdminUser = Annotated[CurrentUser, Depends(_admin_user)]
+
+
+@router.get("/portal")
+def get_portal(user: CurrentUser, connection: DbConnection) -> dict[str, Any]:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id, name FROM categories ORDER BY id")
+        categories = cursor.fetchall()
+
+        cursor.execute(
+            """
+            SELECT category_id, performance_year, return_pct
+            FROM category_performance
+            ORDER BY performance_year
+            """
+        )
+        performances = cursor.fetchall()
+
+        cursor.execute(
+            """
+            SELECT category_id, allocated
+            FROM category_allocations
+            WHERE user_id = %s
+            """,
+            (user.id,),
+        )
+        allocations = {row["category_id"]: row["allocated"] for row in cursor.fetchall()}
+
+        cursor.execute(
+            """
+            SELECT id, capital, status
+            FROM investment_plans
+            WHERE user_id = %s
+            ORDER BY created_at DESC, id DESC
+            LIMIT 1
+            """,
+            (user.id,),
+        )
+        latest_plan = cursor.fetchone()
+        if latest_plan and latest_plan["status"] != "cancelled":
+            cursor.execute(
+                """
+                SELECT category_id, allocated
+                FROM plan_allocations
+                WHERE plan_id = %s
+                """,
+                (latest_plan["id"],),
+            )
+            latest_allocations = cursor.fetchall()
+            if latest_allocations:
+                allocations = {row["category_id"]: row["allocated"] for row in latest_allocations}
+
+        cursor.execute(
+            """
+            SELECT p.id, p.name, p.price, p.invested, p.target_return, p.realized_return,
+                   p.location, p.image, c.name AS category,
+                   (
+                       SELECT pu.progress
+                       FROM project_updates pu
+                       WHERE pu.project_id = p.id
+                       ORDER BY pu.created_at DESC, pu.id DESC
+                       LIMIT 1
+                   ) AS progress
+            FROM projects p
+            JOIN categories c ON c.id = p.category_id
+            ORDER BY p.id
+            """
+        )
+        project_rows = cursor.fetchall()
+
+        cursor.execute(
+            """
+            SELECT pu.project_id, pu.title, pu.details, pu.progress, pu.created_at
+            FROM project_updates pu
+            ORDER BY pu.created_at DESC, pu.id DESC
+            """
+        )
+        update_rows = cursor.fetchall()
+
+        cursor.execute(
+            """
+            SELECT project_id, SUM(amount) AS amount
+            FROM project_investments
+            WHERE user_id = %s AND status = 'active'
+            GROUP BY project_id
+            """,
+            (user.id,),
+        )
+        my_investments = cursor.fetchall()
+
+    performance_by_category: dict[int, dict[int, float]] = defaultdict(dict)
+    for row in performances:
+        performance_by_category[row["category_id"]][row["performance_year"]] = float(row["return_pct"])
+    years = sorted({row["performance_year"] for row in performances})
+
+    category_data = []
+    for category in categories:
+        history_by_year = performance_by_category[category["id"]]
+        history = [history_by_year.get(year, 0.0) for year in years]
+        category_data.append(
+            {
+                "id": category["id"],
+                "key": category["name"],
+                "historical": sum(history) / len(history) if history else 0.0,
+                "history": history,
+                "share": allocations.get(category["id"], 0),
+            }
+        )
+
+    updates_by_project: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    activity = []
+    for row in update_rows:
+        update = {
+            "title": row["title"],
+            "details": row["details"] or "",
+            "progress": row["progress"],
+            "created_at": row["created_at"],
+        }
+        updates_by_project[row["project_id"]].append(update)
+        if len(activity) < 3:
+            activity.append(
+                {
+                    "text": row["title"],
+                    "detail": row["details"] or "",
+                    "value": row["progress"] or 0,
+                    "type": "done" if row["progress"] == 100 else "progress",
+                }
+            )
+
+    project_data = []
+    for project in project_rows:
+        progress = project["progress"]
+        if progress is None:
+            progress = min(100, round(project["invested"] / project["price"] * 100)) if project["price"] else 0
+        is_completed = progress >= 100
+        project_return = (
+            project["realized_return"]
+            if is_completed and project["realized_return"] is not None
+            else project["target_return"]
+        )
+        project_data.append(
+            {
+                "id": project["id"],
+                "name": project["name"],
+                "status": "completed" if is_completed else "active",
+                "cat": project["category"],
+                "place": LOCATION_KEYS.get(project["location"], project["location"]),
+                "invested": project["invested"],
+                "target": project["price"],
+                "ret": float(project_return or 0),
+                "progress": progress,
+                "art": (project["id"] - 1) % 4 + 1,
+                "image": project["image"],
+                "updates": updates_by_project.get(project["id"], []),
+            }
+        )
+
+    plan = {
+        "id": latest_plan["id"] if latest_plan else None,
+        "capital": latest_plan["capital"] if latest_plan else user.capital,
+        "confirmed": latest_plan["status"] == "confirmed" if latest_plan else False,
+    }
+    return {
+        "user": user.model_dump(),
+        "capital": user.capital,
+        "plan": plan,
+        "years": years,
+        "categories": category_data,
+        "projects": project_data,
+        "my_investments": my_investments,
+        "activity": activity,
+        "is_admin": user.is_admin,
+    }
+
+
+@router.put("/me/profile")
+def update_profile(payload: ProfileUpdate, user: CurrentUser, connection: DbConnection) -> dict[str, Any]:
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            UPDATE users
+            SET first_name = %s, last_name = %s, privacy = %s
+            WHERE id = %s
+            """,
+            (payload.first_name.strip(), payload.last_name.strip(), payload.privacy, user.id),
+        )
+    connection.commit()
+    return {"first_name": payload.first_name.strip(), "last_name": payload.last_name.strip(), "privacy": payload.privacy}
+
+
+@router.put("/me/plan")
+def save_plan(payload: PlanWrite, user: CurrentUser, connection: DbConnection) -> dict[str, Any]:
+    allocation_ids = [allocation.category_id for allocation in payload.allocations]
+    if len(allocation_ids) != len(set(allocation_ids)):
+        raise HTTPException(status_code=422, detail="Each category may be allocated once")
+    total = sum(allocation.allocated for allocation in payload.allocations)
+    if total > 100 or (payload.status == "confirmed" and (total == 0 or user.capital == 0)):
+        raise HTTPException(status_code=422, detail="A confirmed plan needs capital and an allocation from 1% to 100%")
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM categories")
+        existing_ids = {row["id"] for row in cursor.fetchall()}
+        if not set(allocation_ids).issubset(existing_ids):
+            raise HTTPException(status_code=422, detail="Unknown category")
+
+        cursor.execute(
+            """
+            INSERT INTO investment_plans (user_id, capital, status, confirmed_at)
+            VALUES (%s, %s, %s, IF(%s = 'confirmed', UTC_TIMESTAMP(), NULL))
+            """,
+            (user.id, user.capital, payload.status, payload.status),
+        )
+        plan_id = cursor.lastrowid
+
+        cursor.executemany(
+            """
+            INSERT INTO plan_allocations (plan_id, category_id, allocated)
+            VALUES (%s, %s, %s)
+            """,
+            [(plan_id, allocation.category_id, allocation.allocated) for allocation in payload.allocations],
+        )
+        if payload.status == "confirmed":
+            cursor.execute("DELETE FROM category_allocations WHERE user_id = %s", (user.id,))
+            cursor.executemany(
+                """
+                INSERT INTO category_allocations (user_id, category_id, allocated)
+                VALUES (%s, %s, %s)
+                """,
+                [(user.id, allocation.category_id, allocation.allocated) for allocation in payload.allocations],
+            )
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'investment_plan', %s, %s, JSON_OBJECT('status', %s, 'allocation_total', %s))
+            """,
+            (user.id, plan_id, "plan." + payload.status, payload.status, total),
+        )
+    connection.commit()
+    return {"id": plan_id, "capital": user.capital, "status": payload.status, "allocation_total": total}
+
+
+@router.post("/projects/{project_id}/investments", status_code=status.HTTP_201_CREATED)
+def invest_in_project(
+    project_id: int,
+    payload: ProjectInvestmentCreate,
+    user: CurrentUser,
+    connection: DbConnection,
+) -> dict[str, Any]:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT capital FROM users WHERE id = %s FOR UPDATE", (user.id,))
+        user_row = cursor.fetchone()
+        cursor.execute(
+            """
+            SELECT status
+            FROM investment_plans
+            WHERE user_id = %s
+            ORDER BY created_at DESC, id DESC
+            LIMIT 1
+            """,
+            (user.id,),
+        )
+        latest_plan = cursor.fetchone()
+        if latest_plan is None or latest_plan["status"] != "confirmed":
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Confirm an investment plan before investing")
+        cursor.execute(
+            """
+            SELECT p.id, p.category_id, p.price, p.invested, c.name AS category
+            FROM projects p
+            JOIN categories c ON c.id = p.category_id
+            WHERE p.id = %s
+            FOR UPDATE
+            """,
+            (project_id,),
+        )
+        project = cursor.fetchone()
+        if project is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+        cursor.execute(
+            """
+            SELECT allocated
+            FROM category_allocations
+            WHERE user_id = %s AND category_id = %s
+            """,
+            (user.id, project["category_id"]),
+        )
+        category_allocation = cursor.fetchone()
+        if category_allocation is None or category_allocation["allocated"] == 0:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Your confirmed plan has no allocation for this category")
+
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(pi.amount), 0) AS invested
+            FROM project_investments pi
+            JOIN projects p ON p.id = pi.project_id
+            WHERE pi.user_id = %s AND pi.status = 'active' AND p.category_id = %s
+            """,
+            (user.id, project["category_id"]),
+        )
+        category_invested = cursor.fetchone()["invested"]
+        category_budget = user_row["capital"] * category_allocation["allocated"] // 100
+        category_available = max(0, category_budget - category_invested)
+        project_available = max(0, project["price"] - project["invested"])
+        if payload.amount > category_available or payload.amount > project_available:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "message": "Investment exceeds the remaining project or category budget",
+                    "category_available": category_available,
+                    "project_available": project_available,
+                },
+            )
+
+        cursor.execute(
+            """
+            INSERT INTO project_investments (user_id, project_id, amount, status)
+            VALUES (%s, %s, %s, 'active')
+            """,
+            (user.id, project_id, payload.amount),
+        )
+        new_invested = project["invested"] + payload.amount
+        progress = min(100, new_invested * 100 // project["price"]) if project["price"] else 100
+        cursor.execute("UPDATE projects SET invested = %s WHERE id = %s", (new_invested, project_id))
+        cursor.execute(
+            """
+            INSERT INTO project_updates (project_id, author_id, title, details, progress)
+            VALUES (%s, %s, 'Funding progress updated', %s, %s)
+            """,
+            (project_id, user.id, f"Project funding progress is now {progress}%.", progress),
+        )
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'project', %s, 'project.investment.created', JSON_OBJECT('amount', %s))
+            """,
+            (user.id, project_id, payload.amount),
+        )
+        cursor.execute(
+            """
+            SELECT COALESCE(SUM(amount), 0) AS amount
+            FROM project_investments
+            WHERE user_id = %s AND project_id = %s AND status = 'active'
+            """,
+            (user.id, project_id),
+        )
+        my_total = cursor.fetchone()["amount"]
+    connection.commit()
+    return {
+        "project_id": project_id,
+        "invested": new_invested,
+        "progress": progress,
+        "status": "completed" if progress == 100 else "active",
+        "my_invested": my_total,
+    }
+
+
+@router.get("/admin/summary")
+def admin_summary(user: AdminUser, connection: DbConnection) -> dict[str, Any]:
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT u.id, u.first_name, u.last_name, u.email, u.capital, u.is_active,
+                   EXISTS (SELECT 1 FROM admins a WHERE a.user_id = u.id) AS is_admin
+            FROM users u
+            ORDER BY u.id
+            """
+        )
+        users = cursor.fetchall()
+        cursor.execute(
+            """
+            SELECT p.id, p.capital, COUNT(pa.id) AS category_count,
+                   u.first_name, u.last_name, u.email
+            FROM investment_plans p
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN plan_allocations pa ON pa.plan_id = p.id
+            WHERE p.status = 'draft'
+            GROUP BY p.id, p.capital, u.first_name, u.last_name, u.email
+            ORDER BY p.created_at
+            """
+        )
+        plans = cursor.fetchall()
+        cursor.execute(
+            """
+            SELECT al.id, al.entity_type, al.entity_id, al.action, al.changes, al.created_at,
+                   u.first_name, u.last_name
+            FROM audit_logs al
+            LEFT JOIN users u ON u.id = al.actor_id
+            ORDER BY al.created_at DESC, al.id DESC
+            LIMIT 20
+            """
+        )
+        audit = cursor.fetchall()
+        cursor.execute("SELECT COUNT(*) AS count FROM projects")
+        project_count = cursor.fetchone()["count"]
+        cursor.execute("SELECT COUNT(*) AS count FROM categories")
+        category_count = cursor.fetchone()["count"]
+
+    return {
+        "users": [
+            {
+                "id": row["id"],
+                "name": f"{row['first_name']} {row['last_name']}",
+                "email": row["email"],
+                "capital": row["capital"],
+                "role": "role_admin" if row["is_admin"] else "role_investor",
+                "access": bool(row["is_active"]),
+            }
+            for row in users
+        ],
+        "plans": [
+            {
+                "id": row["id"],
+                "who": f"{row['first_name']} {row['last_name']}",
+                "capital": row["capital"],
+                "cats": row["category_count"],
+            }
+            for row in plans
+        ],
+        "audit": [
+            {
+                "who": f"{row['first_name']} {row['last_name']}".strip() if row["first_name"] else "System",
+                "text": row["action"],
+                "when": row["created_at"].strftime("%Y-%m-%d %H:%M"),
+            }
+            for row in audit
+        ],
+        "stats": {
+            "users": len(users),
+            "plans": len(plans),
+            "projects": project_count,
+            "categories": category_count,
+        },
+        "is_admin": user.is_admin,
+    }
+
+
+@router.patch("/admin/users/{user_id}/access")
+def update_user_access(
+    user_id: int,
+    payload: UserAccessUpdate,
+    admin: AdminUser,
+    connection: DbConnection,
+) -> dict[str, bool]:
+    if user_id == admin.id and not payload.is_active:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You cannot disable your own account")
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM users WHERE id = %s", (user_id,))
+        if cursor.fetchone() is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        cursor.execute("UPDATE users SET is_active = %s WHERE id = %s", (payload.is_active, user_id))
+        if not payload.is_active:
+            cursor.execute(
+                "UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = %s AND revoked_at IS NULL",
+                (user_id,),
+            )
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'user', %s, 'user.access.updated', JSON_OBJECT('is_active', %s))
+            """,
+            (admin.id, user_id, payload.is_active),
+        )
+    connection.commit()
+    return {"is_active": payload.is_active}
+
+
+@router.patch("/admin/users/{user_id}/capital")
+def update_user_capital(
+    user_id: int,
+    payload: UserCapitalUpdate,
+    admin: AdminUser,
+    connection: DbConnection,
+) -> dict[str, int]:
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM users WHERE id = %s", (user_id,))
+        if cursor.fetchone() is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+        cursor.execute("UPDATE users SET capital = %s WHERE id = %s", (payload.capital, user_id))
+        cursor.execute(
+            "UPDATE investment_plans SET capital = %s WHERE user_id = %s AND status = 'draft'",
+            (payload.capital, user_id),
+        )
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'user', %s, 'user.capital.updated', JSON_OBJECT('capital', %s))
+            """,
+            (admin.id, user_id, payload.capital),
+        )
+    connection.commit()
+    return {"capital": payload.capital}
+
+
+@router.patch("/admin/plans/{plan_id}")
+def review_plan(
+    plan_id: int,
+    payload: PlanReviewUpdate,
+    admin: AdminUser,
+    connection: DbConnection,
+) -> dict[str, Any]:
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            SELECT p.user_id, u.is_active
+            FROM investment_plans p
+            JOIN users u ON u.id = p.user_id
+            WHERE p.id = %s AND p.status = 'draft'
+            FOR UPDATE
+            """,
+            (plan_id,),
+        )
+        plan = cursor.fetchone()
+        if plan is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Draft plan not found")
+        if not plan["is_active"]:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="The account for this plan is inactive")
+        if payload.status == "confirmed":
+            cursor.execute(
+                """
+                SELECT p.capital, COALESCE(SUM(pa.allocated), 0) AS allocation_total
+                FROM investment_plans p
+                LEFT JOIN plan_allocations pa ON pa.plan_id = p.id
+                WHERE p.id = %s
+                GROUP BY p.id, p.capital
+                """,
+                (plan_id,),
+            )
+            plan_limits = cursor.fetchone()
+            if (
+                plan_limits["capital"] == 0
+                or plan_limits["allocation_total"] == 0
+                or plan_limits["allocation_total"] > 100
+            ):
+                raise HTTPException(
+                    status_code=422,
+                    detail="A plan needs assigned capital and a non-zero allocation before approval",
+                )
+        cursor.execute(
+            """
+            UPDATE investment_plans
+            SET status = %s, confirmed_at = IF(%s = 'confirmed', UTC_TIMESTAMP(), NULL)
+            WHERE id = %s
+            """,
+            (payload.status, payload.status, plan_id),
+        )
+        if payload.status == "confirmed":
+            cursor.execute("DELETE FROM category_allocations WHERE user_id = %s", (plan["user_id"],))
+            cursor.execute(
+                """
+                INSERT INTO category_allocations (user_id, category_id, allocated)
+                SELECT %s, category_id, allocated
+                FROM plan_allocations
+                WHERE plan_id = %s
+                """,
+                (plan["user_id"], plan_id),
+            )
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'investment_plan', %s, %s, JSON_OBJECT('status', %s))
+            """,
+            (admin.id, plan_id, "plan." + payload.status, payload.status),
+        )
+    connection.commit()
+    return {"id": plan_id, "status": payload.status}

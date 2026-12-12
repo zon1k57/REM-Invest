@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
     email      VARCHAR(255) NOT NULL UNIQUE,
     password   VARCHAR(255) NOT NULL,
     privacy    BOOLEAN NOT NULL DEFAULT FALSE,
+    is_active  BOOLEAN NOT NULL DEFAULT TRUE,
     avatar     VARCHAR(500) NULL,
     capital    BIGINT UNSIGNED NOT NULL DEFAULT 0
 );
@@ -16,6 +17,17 @@ CREATE TABLE IF NOT EXISTS admins (
     user_id    BIGINT UNSIGNED PRIMARY KEY,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_admin_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+    token_hash CHAR(64) PRIMARY KEY,
+    user_id    BIGINT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP NOT NULL,
+    revoked_at TIMESTAMP NULL,
+    CONSTRAINT fk_user_session_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_user_sessions_expiry (expires_at),
+    INDEX idx_user_sessions_user (user_id)
 );
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -39,6 +51,8 @@ CREATE TABLE IF NOT EXISTS projects (
     name        VARCHAR(255) NOT NULL,
     price       BIGINT UNSIGNED NOT NULL,
     invested    BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    target_return   DECIMAL(7, 4) NULL,
+    realized_return DECIMAL(7, 4) NULL,
     location    VARCHAR(255) NOT NULL,
     image       VARCHAR(500) NULL,
     CONSTRAINT fk_project_category FOREIGN KEY (category_id) REFERENCES categories(id)
