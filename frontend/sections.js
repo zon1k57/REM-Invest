@@ -33,6 +33,77 @@ function weightedReturn() {
 }
 
 
+/* ---------- 2a. MY PROJECT INVESTMENTS ----------
+   mine = { projectId: euros the investor put into that project }.
+   Everything else (progress, completed status, remaining money) is calculated from it. */
+
+const mine = {};
+
+function myAmount(id) { return mine[id] || 0; }
+
+function totalInvested() {
+  return Object.keys(mine).reduce(function (sum, id) { return sum + mine[id]; }, 0);
+}
+
+function investedInCategory(key) {
+  return DEMO.projects.reduce(function (sum, p) { return p.cat === key ? sum + myAmount(p.id) : sum; }, 0);
+}
+
+function projectById(id) {
+  return DEMO.projects.filter(function (p) { return p.id === Number(id); })[0];
+}
+
+// Money still needed to reach 100%
+function projectNeed(p) { return Math.max(0, p.target - p.invested); }
+
+// Budget the confirmed plan gave to a category
+function categoryBudget(key) {
+  const c = DEMO.categories.filter(function (x) { return x.key === key; })[0];
+  return Math.round(DEMO.capital * (c ? c.share : 0) / 100);
+}
+
+// ...minus what is already invested there
+function categoryAvailable(key) {
+  return Math.max(0, categoryBudget(key) - investedInCategory(key));
+}
+
+// The most the investor can put into this project right now
+function maxInvest(p) { return Math.min(projectNeed(p), categoryAvailable(p.cat)); }
+
+function loadMine() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("rem-mine"));
+    if (saved) Object.keys(saved).forEach(function (id) { mine[id] = saved[id]; });
+  } catch (e) { /* nothing saved yet */ }
+}
+
+function saveMine() {
+  try { localStorage.setItem("rem-mine", JSON.stringify(mine)); } catch (e) { /* ignore */ }
+}
+
+// Recalculate every project from its starting numbers + my investments.
+// An active project that reaches 100% moves to Completed automatically.
+function syncProjects() {
+  DEMO.projects.forEach(function (p) {
+    if (p.startStatus === undefined) { p.startStatus = p.status; p.startInvested = p.invested; }
+    if (p.startStatus !== "active") return;
+
+    p.invested = p.startInvested + myAmount(p.id);
+    p.progress = Math.min(100, Math.floor(p.invested / p.target * 100));
+    p.status = p.invested >= p.target ? "completed" : "active";
+    if (p.status === "completed") p.progress = 100;
+  });
+}
+
+function refreshAll() {
+  renderDashboard();
+  renderProjects();
+  renderInvestments();
+  renderAnalytics();
+  renderAdmin();
+}
+
+
 /* ---------- 2. MY INVESTMENTS ---------- */
 
 // The plan the investor is editing (kept separate from DEMO until confirmed)
@@ -43,7 +114,6 @@ function loadPlan() {
   try {
     const saved = JSON.parse(localStorage.getItem("rem-plan"));
     if (!saved) return;
-    plan.capital = saved.capital;
     plan.confirmed = saved.confirmed;
     Object.keys(saved.shares).forEach(function (k) { plan.shares[k] = saved.shares[k]; });
     if (plan.confirmed) applyPlan();
@@ -52,7 +122,7 @@ function loadPlan() {
 
 function savePlan() {
   try {
-    localStorage.setItem("rem-plan", JSON.stringify({ capital: plan.capital, shares: plan.shares, confirmed: plan.confirmed }));
+    localStorage.setItem("rem-plan", JSON.stringify({ shares: plan.shares, confirmed: plan.confirmed }));
   } catch (e) { /* ignore */ }
 }
 
@@ -89,9 +159,9 @@ function renderInvestments() {
     list.appendChild(card);
   });
 
-  const capital = byId("capitalInput");
-  if (document.activeElement !== capital) capital.value = plan.capital || "";
+  byId("capitalFixed").textContent = formatEuro(DEMO.capital);
   updatePlan();
+  renderMyInvestments();
 }
 
 // Refresh every number on the page from the plan
@@ -103,31 +173,36 @@ function updatePlan() {
     card.querySelector(".cat-range").value = share;
     const number = card.querySelector(".cat-number");
     if (document.activeElement !== number) number.value = share;
-    card.querySelector(".cat-amount").innerHTML = "= <strong>" + formatEuro(plan.capital * share / 100) + "</strong>";
+    const inCat = investedInCategory(card.dataset.key);
+    card.querySelector(".cat-amount").innerHTML = "= <strong>" + formatEuro(plan.capital * share / 100) + "</strong>" +
+      (inCat ? '<span class="cat-invested">' + t("inv_cat_invested").replace("{v}", formatEuro(inCat)) + "</span>" : "");
   });
 
   const total = planTotal();
-  const valid = total === 100 && plan.capital > 0;
+  const valid = total > 0 && total <= 100;          // anything not allocated stays in Remaining
   const summary = document.querySelector(".plan-summary");
 
   byId("totalPct").textContent = total + "%";
   byId("ringFill").style.strokeDashoffset = 276.46 * (1 - Math.min(total, 100) / 100);
   byId("sumAllocated").textContent = formatEuro(plan.capital * total / 100);
   byId("sumRemaining").textContent = formatEuro(plan.capital * Math.max(100 - total, 0) / 100);
+  byId("sumInvested").textContent = formatEuro(totalInvested());
   summary.classList.toggle("is-valid", valid);
 
   let status = t("inv_status_ok");
-  if (total < 100) status = t("inv_status_under").replace("{v}", 100 - total);
+  if (total === 0) status = t("inv_status_under").replace("{v}", 100);
+  else if (total < 100) status = t("inv_status_rest").replace("{v}", 100 - total);
   if (total > 100) status = t("inv_status_over").replace("{v}", total - 100);
   if (valid && plan.confirmed) status = t("inv_status_confirmed");
   if (plan.flash) status = plan.flash;
   byId("planStatus").textContent = status;
 
-  byId("confirmBtn").disabled = !valid;          // cannot confirm unless the total is 100%
+  byId("confirmBtn").disabled = !valid;          // cannot confirm an empty plan or one over 100%
 }
 
 function setShare(key, value) {
-  plan.shares[key] = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+  const floor = Math.ceil(investedInCategory(key) / plan.capital * 100);
+  plan.shares[key] = Math.max(floor, Math.min(100, Math.round(Number(value) || 0)));
   plan.confirmed = false;
   plan.flash = "";
   updatePlan();
@@ -144,13 +219,6 @@ function initInvestments() {
     if (!e.target.matches(".cat-check")) return;
     const key = e.target.closest(".cat-card").dataset.key;
     setShare(key, e.target.checked ? 10 : 0);
-  });
-
-  byId("capitalInput").addEventListener("input", function (e) {
-    plan.capital = Number(e.target.value.replace(/\D/g, "")) || 0;
-    plan.confirmed = false;
-    plan.flash = "";
-    updatePlan();
   });
 
   byId("confirmBtn").addEventListener("click", function () {
@@ -277,20 +345,23 @@ function renderProjects() {
         '<div><div class="progress-row"><span>' + (done ? t("proj_realized") : t("proj_progress")) + "</span><strong>" +
           (done ? formatPercent(p.ret) : p.progress + "%") + '</strong></div>' +
           '<div class="track"><div class="fill" style="width:' + p.progress + '%"></div></div></div>' +
-        '<button class="btn btn--ghost" type="button" data-project="' + p.id + '">' + t("proj_view") + "</button>" +
+        '<div class="card-actions">' +
+          '<button class="btn btn--ghost" type="button" data-project="' + p.id + '">' + t("proj_view") + "</button>" +
+          (done ? "" : '<button class="btn" type="button" data-project="' + p.id + '" data-invest="1">' + t("btn_invest") + "</button>") +
+        "</div>" +
       "</div></article>";
   }).join("") || '<p class="empty card">–</p>';
 }
 
-function openProject(id) {
-  const p = DEMO.projects.filter(function (x) { return x.id === Number(id); })[0];
+function openProject(id, flash, focusInvest) {
+  const p = projectById(id);
   const done = p.status === "completed";
   const dialog = byId("projectDialog");
 
   dialog.innerHTML =
     '<div class="dialog-media">' + projectArt(p) + statusLabel(p) +
       '<button class="dialog-close" type="button" aria-label="' + t("proj_close") + '"><svg class="icon"><use href="#i-close"/></svg></button></div>' +
-    '<div class="dialog-body">' +
+    '<div class="dialog-body">' + (flash ? '<p class="flash" role="status">' + flash + "</p>" : "") +
       '<div><span class="project-cat">' + t(p.cat) + "</span><h2>" + p.name + "</h2>" +
         '<p class="project-place"><svg class="icon"><use href="#i-pin"/></svg>' + t(p.place) + "</p></div>" +
       '<div class="dialog-figures">' +
@@ -303,13 +374,83 @@ function openProject(id) {
       "</div>" +
       "<div><div class=\"progress-row\"><span>" + t("proj_progress") + "</span><strong>" + p.progress + '%</strong></div>' +
         '<div class="track"><div class="fill" style="width:' + p.progress + '%"></div></div></div>' +
+      (done ? "" : investForm(p)) +
       "<div><h3 class=\"mini-title\">" + t("proj_updates") + "</h3><ul class=\"timeline\">" +
         [1, 2, 3].map(function (n) { return "<li><div>" + t("upd_" + n) + "<span>" + t("when_" + n) + "</span></div></li>"; }).join("") +
       "</ul></div>" +
       '<p class="fineprint">' + t("proj_note") + "</p>" +
     "</div>";
 
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
+  const field = dialog.querySelector(".invest-amount");
+  if (focusInvest && field) field.focus();
+}
+
+// The "Invest in this project" form inside the project window
+function investForm(p) {
+  const need = projectNeed(p);
+  const max = maxInvest(p);
+  const locked = categoryAvailable(p.cat) <= 0;
+  return '<form class="invest-form" data-project="' + p.id + '" novalidate>' +
+    '<h3 class="mini-title">' + t("inv_form_title") + "</h3>" +
+    '<p class="fineprint">' + t("inv_form_limit").replace("{need}", formatEuro(need)).replace("{max}", formatEuro(max)) + "</p>" +
+    (locked
+      ? '<p class="invest-msg is-error">' + t(categoryBudget(p.cat) > 0 ? "err_full" : "err_nocat").replace("{c}", t(p.cat)) + "</p>"
+      : '<div class="invest-row">' +
+          '<label class="money-field"><span>€</span><input class="invest-amount" type="text" inputmode="numeric" autocomplete="off" aria-label="' + t("inv_form_amount") + '"></label>' +
+          '<button class="btn btn--ghost btn--small invest-max" type="button">' + t("inv_form_max") + "</button>" +
+          '<button class="btn" type="submit">' + t("btn_invest") + "</button>" +
+        "</div>" +
+        '<p class="invest-msg" role="status"></p>') +
+    '<p class="fineprint">' + t("inv_form_note") + "</p></form>";
+}
+
+// Check the amount, then save it
+function submitInvestment(p, form) {
+  const msg = form.querySelector(".invest-msg");
+  const amount = Number(form.querySelector(".invest-amount").value.replace(/\D/g, ""));
+  const need = projectNeed(p);
+  const available = categoryAvailable(p.cat);
+  let error = "";
+
+  if (!amount) error = t("err_empty");
+  else if (amount > need) error = t("err_need").replace("{v}", formatEuro(need));          // never above the required amount
+  else if (amount > available) error = t("err_cat").replace("{c}", t(p.cat)).replace("{v}", formatEuro(available));
+
+  if (error) { msg.textContent = error; msg.className = "invest-msg is-error"; return; }
+
+  mine[p.id] = myAmount(p.id) + amount;
+  saveMine();
+  syncProjects();                         // moves the project to Completed at 100%
+  refreshAll();                           // counts, bars and numbers everywhere
+
+  let note = t("ok_invest").replace("{v}", formatEuro(amount));
+  if (p.status === "completed") note += " " + t("ok_completed");
+  openProject(p.id, note);
+}
+
+function initInvest() {
+  const dialog = byId("projectDialog");
+  dialog.addEventListener("click", function (e) {
+    const max = e.target.closest(".invest-max");
+    if (!max) return;
+    const form = max.closest(".invest-form");
+    form.querySelector(".invest-amount").value = maxInvest(projectById(form.dataset.project));
+  });
+  dialog.addEventListener("submit", function (e) {
+    e.preventDefault();
+    const form = e.target.closest(".invest-form");
+    if (form) submitInvestment(projectById(form.dataset.project), form);
+  });
+}
+
+// List of everything the investor has put into projects
+function renderMyInvestments() {
+  const rows = DEMO.projects.filter(function (p) { return myAmount(p.id) > 0; });
+  byId("myInvestList").innerHTML = rows.map(function (p) {
+    return '<li><div class="grow"><strong>' + p.name + "</strong><span>" + t(p.cat) + "</span></div>" +
+      '<div class="my-amount"><strong>' + formatEuro(myAmount(p.id)) + '</strong><span class="my-status">' + t("status_" + p.status) + "</span></div></li>";
+  }).join("") || '<li class="empty-row">' + t("my_empty") + "</li>";
 }
 
 function initProjects() {
@@ -325,7 +466,7 @@ function initProjects() {
   });
   byId("projectGrid").addEventListener("click", function (e) {
     const btn = e.target.closest("[data-project]");
-    if (btn) openProject(btn.dataset.project);
+    if (btn) openProject(btn.dataset.project, "", btn.hasAttribute("data-invest"));
   });
 
   const dialog = byId("projectDialog");
@@ -450,9 +591,12 @@ function renderAdmin() {
 
 // Run once, before the first draw
 function initSections() {
+  loadMine();
+  syncProjects();
   loadPlan();
   initInvestments();
   initProjects();
+  initInvest();
   initProfile();
 }
 

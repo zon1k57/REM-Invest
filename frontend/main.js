@@ -116,8 +116,8 @@ function renderDashboard() {
   document.getElementById("weightedReturn").textContent = formatPercent(weighted);
 
   // Stats
-  document.getElementById("statActive").textContent     = DEMO.activeProjects;
-  document.getElementById("statCompleted").textContent  = DEMO.completedProjects;
+  document.getElementById("statActive").textContent     = DEMO.projects.filter(function (p) { return p.status === "active"; }).length;
+  document.getElementById("statCompleted").textContent  = DEMO.projects.filter(function (p) { return p.status === "completed"; }).length;
   document.getElementById("statCategories").textContent = selected.length;
   document.getElementById("statProfit").textContent     = formatEuro(profit);
 

@@ -452,3 +452,24 @@
   .type-legend { grid-template-columns: 1fr; }
   .cat-controls { gap: 10px; }
 }
+
+
+/* ---------- INVESTING (fixed capital, invest form, my investments) ---------- */
+.capital-fixed { margin: 8px 0; font-family: var(--font-title); font-size: 2.4rem; font-weight: 600; color: var(--accent); }
+.plan-numbers div:last-child { grid-column: 1 / -1; }
+.cat-invested { display: inline-block; margin-left: 6px; padding: 1px 10px; border-radius: 999px; background: var(--bg); font-size: .8rem; }
+.card-actions { display: flex; gap: 10px; margin-top: auto; }
+.card-actions .btn { flex: 1; justify-content: center; padding-left: 12px; padding-right: 12px; }
+.project-body .card-actions .btn { margin-top: 0; }
+.invest-form { padding: 18px; border-radius: 16px; background: var(--bg); display: grid; gap: 10px; }
+.invest-form .mini-title { margin: 0; }
+.invest-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.invest-row .money-field { flex: 1 1 160px; margin: 0; padding: 2px 16px; background: var(--section); }
+.invest-row .money-field input { font-size: 1.5rem; }
+.invest-row .money-field span { font-size: 1.3rem; }
+.invest-msg { min-height: 1.3em; font-size: .9rem; font-weight: 600; color: var(--accent); }
+.invest-msg.is-error { color: var(--cta); }
+.flash { padding: 12px 16px; border-radius: 14px; background: var(--accent); color: var(--section); font-weight: 600; }
+.my-status { font-size: .8rem; color: var(--text-soft); }
+.rows .my-amount { text-align: right; display: grid; }
+.rows .empty-row { color: var(--text-soft); justify-content: center; }
