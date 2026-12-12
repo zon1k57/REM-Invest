@@ -1,0 +1,466 @@
+/* ==========================================================
+   SECTIONS SCRIPT
+   Draws and runs the pages other than the Dashboard.
+
+   1. Small helpers
+   2. My Investments
+   3. Projects
+   4. Analytics
+   5. Profile and Privacy
+   6. Admin Panel
+   7. Start-up (called from main.js)
+   ========================================================== */
+
+
+/* ---------- 1. HELPERS ---------- */
+
+function byId(id) { return document.getElementById(id); }
+
+function initials(name) {
+  return name.split(" ").filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase();
+}
+
+function typeBadge(type) {
+  return '<span class="type-badge type-badge--' + type + '">' + t("type_" + type) + "</span>";
+}
+
+function selectedCategories() {
+  return DEMO.categories.filter(function (c) { return c.share > 0; });
+}
+
+function weightedReturn() {
+  return selectedCategories().reduce(function (sum, c) { return sum + c.share * c.historical / 100; }, 0);
+}
+
+
+/* ---------- 2. MY INVESTMENTS ---------- */
+
+// The plan the investor is editing (kept separate from DEMO until confirmed)
+const plan = { capital: DEMO.capital, shares: {}, confirmed: false, flash: "" };
+
+function loadPlan() {
+  DEMO.categories.forEach(function (c) { plan.shares[c.key] = c.share; });
+  try {
+    const saved = JSON.parse(localStorage.getItem("rem-plan"));
+    if (!saved) return;
+    plan.capital = saved.capital;
+    plan.confirmed = saved.confirmed;
+    Object.keys(saved.shares).forEach(function (k) { plan.shares[k] = saved.shares[k]; });
+    if (plan.confirmed) applyPlan();
+  } catch (e) { /* storage blocked or empty – use the demo plan */ }
+}
+
+function savePlan() {
+  try {
+    localStorage.setItem("rem-plan", JSON.stringify({ capital: plan.capital, shares: plan.shares, confirmed: plan.confirmed }));
+  } catch (e) { /* ignore */ }
+}
+
+// Copy the confirmed plan into DEMO so the Dashboard and Analytics use it
+function applyPlan() {
+  DEMO.capital = plan.capital;
+  DEMO.categories.forEach(function (c) { c.share = plan.shares[c.key] || 0; });
+}
+
+function planTotal() {
+  return DEMO.categories.reduce(function (sum, c) { return sum + (plan.shares[c.key] || 0); }, 0);
+}
+
+function renderInvestments() {
+  const list = byId("catList");
+  list.innerHTML = "";
+
+  DEMO.categories.forEach(function (c) {
+    const card = document.createElement("article");
+    card.className = "cat-card";
+    card.dataset.key = c.key;
+    card.innerHTML =
+      '<label class="cat-head">' +
+        '<input type="checkbox" class="cat-check">' +
+        '<span class="cat-box"><svg class="icon"><use href="#i-check"/></svg></span>' +
+        '<span class="cat-name">' + t(c.key) + "</span>" +
+        '<span class="cat-hist">' + t("inv_hist") + " " + formatPercent(c.historical) + "</span>" +
+      "</label>" +
+      '<div class="cat-controls">' +
+        '<input type="range" class="cat-range" min="0" max="100" step="5" aria-label="' + t(c.key) + '">' +
+        '<label class="pct-field"><input type="number" class="cat-number" min="0" max="100"> %</label>' +
+      "</div>" +
+      '<p class="cat-amount"></p>';
+    list.appendChild(card);
+  });
+
+  const capital = byId("capitalInput");
+  if (document.activeElement !== capital) capital.value = plan.capital || "";
+  updatePlan();
+}
+
+// Refresh every number on the page from the plan
+function updatePlan() {
+  document.querySelectorAll(".cat-card").forEach(function (card) {
+    const share = plan.shares[card.dataset.key] || 0;
+    card.classList.toggle("is-on", share > 0);
+    card.querySelector(".cat-check").checked = share > 0;
+    card.querySelector(".cat-range").value = share;
+    const number = card.querySelector(".cat-number");
+    if (document.activeElement !== number) number.value = share;
+    card.querySelector(".cat-amount").innerHTML = "= <strong>" + formatEuro(plan.capital * share / 100) + "</strong>";
+  });
+
+  const total = planTotal();
+  const valid = total === 100 && plan.capital > 0;
+  const summary = document.querySelector(".plan-summary");
+
+  byId("totalPct").textContent = total + "%";
+  byId("ringFill").style.strokeDashoffset = 276.46 * (1 - Math.min(total, 100) / 100);
+  byId("sumAllocated").textContent = formatEuro(plan.capital * total / 100);
+  byId("sumRemaining").textContent = formatEuro(plan.capital * Math.max(100 - total, 0) / 100);
+  summary.classList.toggle("is-valid", valid);
+
+  let status = t("inv_status_ok");
+  if (total < 100) status = t("inv_status_under").replace("{v}", 100 - total);
+  if (total > 100) status = t("inv_status_over").replace("{v}", total - 100);
+  if (valid && plan.confirmed) status = t("inv_status_confirmed");
+  if (plan.flash) status = plan.flash;
+  byId("planStatus").textContent = status;
+
+  byId("confirmBtn").disabled = !valid;          // cannot confirm unless the total is 100%
+}
+
+function setShare(key, value) {
+  plan.shares[key] = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+  plan.confirmed = false;
+  plan.flash = "";
+  updatePlan();
+}
+
+function initInvestments() {
+  const list = byId("catList");
+
+  list.addEventListener("input", function (e) {
+    const key = e.target.closest(".cat-card").dataset.key;
+    if (e.target.matches(".cat-range, .cat-number")) setShare(key, e.target.value);
+  });
+  list.addEventListener("change", function (e) {
+    if (!e.target.matches(".cat-check")) return;
+    const key = e.target.closest(".cat-card").dataset.key;
+    setShare(key, e.target.checked ? 10 : 0);
+  });
+
+  byId("capitalInput").addEventListener("input", function (e) {
+    plan.capital = Number(e.target.value.replace(/\D/g, "")) || 0;
+    plan.confirmed = false;
+    plan.flash = "";
+    updatePlan();
+  });
+
+  byId("confirmBtn").addEventListener("click", function () {
+    plan.confirmed = true;
+    plan.flash = "";
+    savePlan();
+    applyPlan();
+    renderDashboard();
+    renderAnalytics();
+    updatePlan();
+  });
+
+  byId("saveBtn").addEventListener("click", function () {
+    savePlan();
+    plan.flash = t("inv_saved");
+    updatePlan();
+    setTimeout(function () { plan.flash = ""; updatePlan(); }, 2000);
+  });
+}
+
+
+/* ---------- 3. PROJECTS ---------- */
+
+const projectView = { tab: "active", filter: "all" };
+
+// Drawn building pictures (swap for real photos with  image: "img/x.jpg"  in data.js)
+function windows(x, y, w, h, cols, rows, color) {
+  let out = "";
+  const gw = w / cols, gh = h / rows;
+  for (let c = 0; c < cols; c++) {
+    for (let r = 0; r < rows; r++) {
+      out += '<rect x="' + (x + c * gw + gw * 0.2) + '" y="' + (y + r * gh + gh * 0.22) +
+             '" width="' + gw * 0.6 + '" height="' + gh * 0.5 + '" rx="1.5" style="fill:' + color + '"/>';
+    }
+  }
+  return out;
+}
+
+function projectArt(p) {
+  if (p.image) return '<img src="' + p.image + '" alt="' + p.name + '">';
+
+  const tones = [
+    { sky: "color-mix(in srgb, var(--cta) 22%, var(--section))",    sun: "var(--cta)",     main: "var(--accent)", side: "color-mix(in srgb, var(--accent) 50%, var(--section))" },
+    { sky: "color-mix(in srgb, var(--accent) 24%, var(--section))", sun: "var(--section)", main: "var(--text)",   side: "color-mix(in srgb, var(--text) 45%, var(--section))" },
+    { sky: "var(--bg)",                                             sun: "var(--cta)",     main: "var(--cta)",    side: "color-mix(in srgb, var(--cta) 45%, var(--section))" },
+    { sky: "color-mix(in srgb, var(--text) 16%, var(--bg))",        sun: "var(--section)", main: "var(--accent)", side: "color-mix(in srgb, var(--text) 40%, var(--section))" }
+  ];
+  const c = tones[p.id % 4];
+  const win = "var(--section)";
+  let shapes = "";
+
+  if (p.art === 1) {            // tower with two side blocks
+    shapes =
+      '<rect x="55" y="120" width="80" height="100" style="fill:' + c.side + '"/>' + windows(55, 120, 80, 100, 4, 4, win) +
+      '<rect x="265" y="100" width="80" height="120" style="fill:' + c.side + '"/>' + windows(265, 100, 80, 120, 4, 5, win) +
+      '<rect x="150" y="30" width="100" height="190" style="fill:' + c.main + '"/>' + windows(150, 30, 100, 190, 4, 8, win);
+  } else if (p.art === 2) {     // wide apartment block
+    shapes =
+      '<rect x="70" y="85" width="260" height="135" style="fill:' + c.main + '"/>' +
+      '<rect x="150" y="62" width="100" height="23" style="fill:' + c.side + '"/>' +
+      windows(70, 85, 260, 135, 9, 4, win);
+  } else if (p.art === 3) {     // two gabled houses
+    shapes =
+      '<rect x="60" y="130" width="130" height="90" style="fill:' + c.main + '"/>' +
+      '<polygon points="50,132 125,80 200,132" style="fill:' + c.side + '"/>' + windows(60, 130, 130, 90, 3, 2, win) +
+      '<rect x="215" y="115" width="130" height="105" style="fill:' + c.side + '"/>' +
+      '<polygon points="205,117 280,62 355,117" style="fill:' + c.main + '"/>' + windows(215, 115, 130, 105, 3, 2, win);
+  } else {                      // building under construction with a crane
+    shapes =
+      '<rect x="90" y="110" width="150" height="110" style="fill:none;stroke:' + c.main + ';stroke-width:5"/>' +
+      '<rect x="90" y="110" width="150" height="55" style="fill:' + c.main + '"/>' + windows(90, 110, 150, 55, 5, 2, win) +
+      '<path d="M290 220V40M290 40h-130M290 40l60 22M178 40v40" style="fill:none;stroke:' + c.side + ';stroke-width:5"/>' +
+      '<rect x="168" y="80" width="20" height="14" style="fill:' + c.main + '"/>';
+  }
+
+  return '<svg class="art" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="' + p.name + '">' +
+    '<rect width="400" height="240" style="fill:' + c.sky + '"/>' +
+    '<circle cx="335" cy="55" r="22" style="fill:' + c.sun + '"/>' +
+    shapes +
+    '<rect y="218" width="400" height="22" style="fill:' + c.side + '"/></svg>';
+}
+
+function statusLabel(p) {
+  return '<span class="status status--' + p.status + '">' + t("status_" + p.status) + "</span>";
+}
+
+function figure(label, value, type) {
+  return '<div class="figure"><small>' + label + " " + typeBadge(type) + "</small><strong>" + value + "</strong></div>";
+}
+
+function renderProjects() {
+  const all = DEMO.projects;
+  byId("countActive").textContent = all.filter(function (p) { return p.status === "active"; }).length;
+  byId("countCompleted").textContent = all.filter(function (p) { return p.status === "completed"; }).length;
+
+  document.querySelectorAll(".tab").forEach(function (tab) {
+    tab.classList.toggle("is-active", tab.dataset.tab === projectView.tab);
+    tab.setAttribute("aria-selected", tab.dataset.tab === projectView.tab);
+  });
+
+  // category filter
+  const select = byId("projectFilter");
+  select.innerHTML = '<option value="all">' + t("filter_all") + "</option>" +
+    DEMO.categories.map(function (c) { return '<option value="' + c.key + '">' + t(c.key) + "</option>"; }).join("");
+  select.value = projectView.filter;
+
+  const shown = all.filter(function (p) {
+    return p.status === projectView.tab && (projectView.filter === "all" || p.cat === projectView.filter);
+  });
+
+  byId("projectGrid").innerHTML = shown.map(function (p) {
+    const done = p.status === "completed";
+    return '<article class="card project-card">' +
+      '<div class="project-media">' + projectArt(p) + statusLabel(p) + "</div>" +
+      '<div class="project-body">' +
+        '<span class="project-cat">' + t(p.cat) + "</span>" +
+        "<h3>" + p.name + "</h3>" +
+        '<p class="project-place"><svg class="icon"><use href="#i-pin"/></svg>' + t(p.place) + "</p>" +
+        '<div class="figures">' +
+          figure(t("proj_invested"), formatEuro(p.invested), "actual") +
+          (done ? figure(t("proj_final_value"), formatEuro(p.target), "actual")
+                : figure(t("proj_target_value"), formatEuro(p.target), "target")) +
+        "</div>" +
+        '<div><div class="progress-row"><span>' + (done ? t("proj_realized") : t("proj_progress")) + "</span><strong>" +
+          (done ? formatPercent(p.ret) : p.progress + "%") + '</strong></div>' +
+          '<div class="track"><div class="fill" style="width:' + p.progress + '%"></div></div></div>' +
+        '<button class="btn btn--ghost" type="button" data-project="' + p.id + '">' + t("proj_view") + "</button>" +
+      "</div></article>";
+  }).join("") || '<p class="empty card">–</p>';
+}
+
+function openProject(id) {
+  const p = DEMO.projects.filter(function (x) { return x.id === Number(id); })[0];
+  const done = p.status === "completed";
+  const dialog = byId("projectDialog");
+
+  dialog.innerHTML =
+    '<div class="dialog-media">' + projectArt(p) + statusLabel(p) +
+      '<button class="dialog-close" type="button" aria-label="' + t("proj_close") + '"><svg class="icon"><use href="#i-close"/></svg></button></div>' +
+    '<div class="dialog-body">' +
+      '<div><span class="project-cat">' + t(p.cat) + "</span><h2>" + p.name + "</h2>" +
+        '<p class="project-place"><svg class="icon"><use href="#i-pin"/></svg>' + t(p.place) + "</p></div>" +
+      '<div class="dialog-figures">' +
+        figure(t("proj_invested"), formatEuro(p.invested), "actual") +
+        (done ? figure(t("proj_final_value"), formatEuro(p.target), "actual")
+              : figure(t("proj_target_value"), formatEuro(p.target), "target")) +
+        (done ? figure(t("proj_realized"), formatPercent(p.ret), "actual")
+              : figure(t("proj_target_return"), formatPercent(p.ret), "target")) +
+        figure(t("proj_status"), t("status_" + p.status), done ? "actual" : "target").replace(typeBadge(done ? "actual" : "target"), "") +
+      "</div>" +
+      "<div><div class=\"progress-row\"><span>" + t("proj_progress") + "</span><strong>" + p.progress + '%</strong></div>' +
+        '<div class="track"><div class="fill" style="width:' + p.progress + '%"></div></div></div>' +
+      "<div><h3 class=\"mini-title\">" + t("proj_updates") + "</h3><ul class=\"timeline\">" +
+        [1, 2, 3].map(function (n) { return "<li><div>" + t("upd_" + n) + "<span>" + t("when_" + n) + "</span></div></li>"; }).join("") +
+      "</ul></div>" +
+      '<p class="fineprint">' + t("proj_note") + "</p>" +
+    "</div>";
+
+  dialog.showModal();
+}
+
+function initProjects() {
+  document.querySelector(".tabs").addEventListener("click", function (e) {
+    const tab = e.target.closest(".tab");
+    if (!tab) return;
+    projectView.tab = tab.dataset.tab;
+    renderProjects();
+  });
+  byId("projectFilter").addEventListener("change", function (e) {
+    projectView.filter = e.target.value;
+    renderProjects();
+  });
+  byId("projectGrid").addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-project]");
+    if (btn) openProject(btn.dataset.project);
+  });
+
+  const dialog = byId("projectDialog");
+  dialog.addEventListener("click", function (e) {
+    if (e.target === dialog || e.target.closest(".dialog-close")) dialog.close();
+  });
+}
+
+
+/* ---------- 4. ANALYTICS ---------- */
+
+function renderAnalytics() {
+  const selected = selectedCategories();
+  const weighted = weightedReturn();
+
+  // the four figure types explained
+  byId("typeLegend").innerHTML = ["actual", "historical", "target", "simulated"].map(function (type) {
+    return '<div class="card">' + typeBadge(type) + "<p>" + t("type_" + type + "_desc") + "</p></div>";
+  }).join("");
+
+  byId("anaReturn").textContent = formatPercent(weighted);
+
+  // contribution of each selected category = share × return
+  const contribs = selected.map(function (c) { return { c: c, v: c.share * c.historical / 100 }; })
+    .sort(function (a, b) { return b.v - a.v; });
+  const top = contribs.length ? contribs[0].v : 1;
+  byId("contribList").innerHTML = contribs.map(function (x) {
+    return '<li><div class="returns-row"><span>' + t(x.c.key) + " · " + x.c.share + "%</span><strong>" + formatPercent(x.v) + "</strong></div>" +
+      '<div class="track"><div class="fill fill--cta" style="width:' + x.v / top * 100 + '%"></div></div></li>';
+  }).join("");
+
+  // historical table
+  byId("histTable").innerHTML =
+    "<thead><tr><th>" + t("col_category") + "</th>" +
+      DEMO.years.map(function (y) { return "<th>" + y + "</th>"; }).join("") +
+      "<th>" + t("col_avg") + "</th><th>" + t("col_share") + "</th></tr></thead><tbody>" +
+    DEMO.categories.map(function (c) {
+      return '<tr class="' + (c.share ? "" : "is-muted") + '"><td>' + t(c.key) + "</td>" +
+        c.history.map(function (v) { return "<td>" + formatPercent(v) + "</td>"; }).join("") +
+        '<td class="avg">' + formatPercent(c.historical) + "</td>" +
+        "<td>" + (c.share ? c.share + "%" : "–") + "</td></tr>";
+    }).join("") + "</tbody>";
+
+  // short explanations
+  const best = selected.slice().sort(function (a, b) { return b.historical - a.historical; })[0];
+  const insights = [
+    { title: "ins_1_title", text: t("ins_1_text").replace("{best}", best ? t(best.key) : "–") },
+    { title: "ins_2_title", text: t("ins_2_text").replace("{n}", selected.length) },
+    { title: "ins_3_title", text: t("ins_3_text") }
+  ];
+  byId("insightList").innerHTML = insights.map(function (i, n) {
+    return '<div class="card insight"><span class="insight-num">' + (n + 1) + "</span><h3>" + t(i.title) + "</h3><p>" + i.text + "</p></div>";
+  }).join("");
+}
+
+
+/* ---------- 5. PROFILE AND PRIVACY ---------- */
+
+function renderProfile() {
+  const name = byId("nameInput").value.trim() || DEMO.fullName;
+  const visible = document.querySelector('input[name="visibility"]:checked').value === "public";
+
+  byId("avatar").textContent = initials(name);
+  byId("profileName").textContent = name;
+  byId("previewName").textContent = visible ? name : t("vis_anon_label").replace("{v}", DEMO.anonymousId);
+}
+
+function initProfile() {
+  byId("nameInput").value = DEMO.fullName;
+  byId("emailInput").value = DEMO.email;
+  byId("nameInput").addEventListener("input", renderProfile);
+  document.querySelectorAll('input[name="visibility"]').forEach(function (r) {
+    r.addEventListener("change", renderProfile);
+  });
+}
+
+
+/* ---------- 6. ADMIN PANEL ---------- */
+
+function renderAdmin() {
+  const a = DEMO.admin;
+
+  byId("adminStats").innerHTML = [
+    ["adm_stat_users", a.users.length],
+    ["adm_stat_plans", a.plans.length],
+    ["adm_stat_projects", DEMO.projects.length],
+    ["adm_stat_cats", DEMO.categories.length]
+  ].map(function (s) {
+    return '<div class="stat card"><p class="label">' + t(s[0]) + '</p><p class="stat-value">' + s[1] + "</p></div>";
+  }).join("");
+
+  byId("planRows").innerHTML = a.plans.map(function (p) {
+    return '<li><span class="row-avatar">' + initials(p.who) + "</span>" +
+      '<div class="grow"><strong>' + p.who + "</strong><span>" + formatEuro(p.capital) + " · " + t("adm_cats_n").replace("{n}", p.cats) + "</span></div>" +
+      '<div class="actions"><button class="btn btn--small" type="button">' + t("adm_approve") + "</button>" +
+      '<button class="btn btn--small btn--ghost" type="button">' + t("adm_changes") + "</button></div></li>";
+  }).join("");
+
+  byId("userRows").innerHTML = a.users.map(function (u) {
+    return '<li><span class="row-avatar">' + initials(u.name) + "</span>" +
+      '<div class="grow"><strong>' + u.name + "</strong><span>" + t(u.role) + "</span></div>" +
+      '<label class="switch"><input type="checkbox" ' + (u.access ? "checked" : "") + ' aria-label="' + u.name + '"><span></span></label></li>';
+  }).join("");
+
+  byId("categoryRows").innerHTML = DEMO.categories.map(function (c) {
+    return '<li><div class="grow"><strong>' + t(c.key) + "</strong><span>" + t("inv_hist") + " " + formatPercent(c.historical) + "</span></div>" +
+      '<button class="link-btn" type="button">' + t("adm_edit") + "</button></li>";
+  }).join("");
+
+  byId("projectRows").innerHTML = DEMO.projects.slice(0, 5).map(function (p) {
+    return '<li><div class="grow"><strong>' + p.name + "</strong><span>" + t("status_" + p.status) + "</span></div>" +
+      '<button class="link-btn" type="button">' + t("adm_edit") + "</button></li>";
+  }).join("");
+
+  byId("auditList").innerHTML = a.audit.map(function (x) {
+    return "<li><span><strong>" + x.who + "</strong> " + t(x.text) + "</span><time>" + x.when + "</time></li>";
+  }).join("");
+}
+
+
+/* ---------- 7. START-UP ---------- */
+
+// Run once, before the first draw
+function initSections() {
+  loadPlan();
+  initInvestments();
+  initProjects();
+  initProfile();
+}
+
+// Run on every language change
+function renderSections() {
+  renderInvestments();
+  renderProjects();
+  renderAnalytics();
+  renderProfile();
+  renderAdmin();
+}
