@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="REM Invest investor portal">
   <title>REM Invest – Private Investor Portal</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./sections.css">
 </head>
 <body>
 
@@ -24,6 +24,11 @@
     <symbol id="i-admin" viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 11V8a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A10 10 0 0112 6c6.4 0 10 6 10 6a17 17 0 01-3.2 3.8M6.5 7.6C3.9 9.3 2 12 2 12s3.6 6 10 6c1.4 0 2.6-.3 3.7-.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6-5.6 6-10.5a6 6 0 10-12 0C6 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="10.5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
 
@@ -59,32 +64,32 @@
     </div>
 
     <nav class="drawer-nav">
-      <a class="nav-link" href="#dashboard" data-view="dashboard">
+      <a class="nav-link" href="#dashboard" data-view="dashboard" style="--i:0">
         <span class="nav-num">01</span>
         <span class="nav-icon"><svg class="icon"><use href="#i-dashboard"/></svg></span>
         <span class="nav-label" data-i18n="nav_dashboard">Dashboard</span>
       </a>
-      <a class="nav-link" href="#investments" data-view="investments">
+      <a class="nav-link" href="#investments" data-view="investments" style="--i:1">
         <span class="nav-num">02</span>
         <span class="nav-icon"><svg class="icon"><use href="#i-invest"/></svg></span>
         <span class="nav-label" data-i18n="nav_investments">My Investments</span>
       </a>
-      <a class="nav-link" href="#projects" data-view="projects">
+      <a class="nav-link" href="#projects" data-view="projects" style="--i:2">
         <span class="nav-num">03</span>
         <span class="nav-icon"><svg class="icon"><use href="#i-projects"/></svg></span>
         <span class="nav-label" data-i18n="nav_projects">Projects</span>
       </a>
-      <a class="nav-link" href="#analytics" data-view="analytics">
+      <a class="nav-link" href="#analytics" data-view="analytics" style="--i:3">
         <span class="nav-num">04</span>
         <span class="nav-icon"><svg class="icon"><use href="#i-analytics"/></svg></span>
         <span class="nav-label" data-i18n="nav_analytics">Analytics</span>
       </a>
-      <a class="nav-link" href="#profile" data-view="profile">
+      <a class="nav-link" href="#profile" data-view="profile" style="--i:4">
         <span class="nav-num">05</span>
         <span class="nav-icon"><svg class="icon"><use href="#i-profile"/></svg></span>
         <span class="nav-label" data-i18n="nav_profile">Profile and Privacy</span>
       </a>
-      <a class="nav-link nav-link--admin" href="#admin" data-view="admin">
+      <a class="nav-link nav-link--admin" href="#admin" data-view="admin" style="--i:5">
         <span class="nav-num">06</span>
         <span class="nav-icon"><svg class="icon"><use href="#i-admin"/></svg></span>
         <span class="nav-label" data-i18n="nav_admin">Admin Panel</span>
@@ -124,7 +129,24 @@
       </div>
 
       <!-- Stat tiles -->
-      <div class="stats" id="stats"></div>
+      <div class="stats">
+        <div class="stat card">
+          <p class="label" data-i18n="stat_active">Active projects</p>
+          <p class="stat-value" id="statActive">–</p>
+        </div>
+        <div class="stat card">
+          <p class="label" data-i18n="stat_completed">Completed</p>
+          <p class="stat-value" id="statCompleted">–</p>
+        </div>
+        <div class="stat card">
+          <p class="label" data-i18n="stat_categories">Selected categories</p>
+          <p class="stat-value" id="statCategories">–</p>
+        </div>
+        <div class="stat card">
+          <p class="label" data-i18n="stat_profit">Simulated profit</p>
+          <p class="stat-value" id="statProfit">–</p>
+        </div>
+      </div>
 
       <!-- Two columns: returns + activity -->
       <div class="columns">
@@ -156,39 +178,256 @@
     </section>
 
 
-    <!-- ----- PLACEHOLDER VIEWS (to be built later) ----- -->
+    <!-- ----- MY INVESTMENTS ----- -->
     <section class="view" id="view-investments" hidden>
-      <div class="placeholder card">
-        <h1 data-i18n="nav_investments">My Investments</h1>
-        <p data-i18n="soon">This section will be added soon.</p>
+      <div class="page-head">
+        <p class="eyebrow" data-i18n="nav_investments">My Investments</p>
+        <h1 data-i18n="inv_title">Build your investment plan</h1>
+        <p class="lead" data-i18n="inv_lead"></p>
+      </div>
+
+      <div class="invest-layout">
+
+        <!-- capital -->
+        <div class="card capital-card">
+          <label class="label" for="capitalInput" data-i18n="inv_capital">Total capital (EUR)</label>
+          <div class="money-field">
+            <span>€</span>
+            <input id="capitalInput" type="text" inputmode="numeric" autocomplete="off">
+          </div>
+          <p class="fineprint" data-i18n="inv_capital_hint"></p>
+        </div>
+
+        <!-- live summary -->
+        <aside class="card plan-summary">
+          <h2 data-i18n="inv_summary">Plan summary</h2>
+          <div class="ring">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle class="ring-track" cx="50" cy="50" r="44"/>
+              <circle class="ring-fill" id="ringFill" cx="50" cy="50" r="44"/>
+            </svg>
+            <div class="ring-text">
+              <strong id="totalPct">0%</strong>
+              <span data-i18n="inv_total">Total allocation</span>
+            </div>
+          </div>
+          <dl class="plan-numbers">
+            <div><dt data-i18n="inv_allocated">Allocated</dt><dd id="sumAllocated">–</dd></div>
+            <div><dt data-i18n="inv_remaining">Remaining</dt><dd id="sumRemaining">–</dd></div>
+          </dl>
+          <p class="plan-status" id="planStatus"></p>
+          <button class="btn btn--full" id="confirmBtn" type="button">
+            <svg class="icon"><use href="#i-check"/></svg>
+            <span data-i18n="inv_confirm">Confirm plan</span>
+          </button>
+          <button class="btn btn--ghost btn--full" id="saveBtn" type="button" data-i18n="inv_save">Save draft</button>
+          <p class="fineprint" data-i18n="inv_nofunds"></p>
+        </aside>
+
+        <!-- categories -->
+        <div class="cats">
+          <h2 class="section-title" data-i18n="inv_choose">Categories and allocation</h2>
+          <div class="cat-list" id="catList"></div>
+        </div>
       </div>
     </section>
 
+
+    <!-- ----- PROJECTS ----- -->
     <section class="view" id="view-projects" hidden>
-      <div class="placeholder card">
-        <h1 data-i18n="nav_projects">Projects</h1>
-        <p data-i18n="soon">This section will be added soon.</p>
+      <div class="page-head">
+        <p class="eyebrow" data-i18n="nav_projects">Projects</p>
+        <h1 data-i18n="proj_title">Explore projects</h1>
+        <p class="lead" data-i18n="proj_lead"></p>
       </div>
+
+      <div class="toolbar">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" data-tab="active"><span data-i18n="tab_active">Active</span> <b id="countActive"></b></button>
+          <button class="tab" role="tab" data-tab="completed"><span data-i18n="tab_completed">Completed</span> <b id="countCompleted"></b></button>
+        </div>
+        <select class="select" id="projectFilter" aria-label="Category"></select>
+      </div>
+
+      <div class="project-grid" id="projectGrid"></div>
+      <p class="disclaimer" data-i18n="proj_note"></p>
     </section>
 
+    <!-- Project detail window -->
+    <dialog class="dialog" id="projectDialog"></dialog>
+
+
+    <!-- ----- ANALYTICS ----- -->
     <section class="view" id="view-analytics" hidden>
-      <div class="placeholder card">
-        <h1 data-i18n="nav_analytics">Analytics</h1>
-        <p data-i18n="soon">This section will be added soon.</p>
+      <div class="page-head">
+        <p class="eyebrow" data-i18n="nav_analytics">Analytics</p>
+        <h1 data-i18n="ana_title">Performance analytics</h1>
+        <p class="lead" data-i18n="ana_lead"></p>
       </div>
+
+      <!-- what the four figure types mean -->
+      <div class="type-legend" id="typeLegend"></div>
+
+      <div class="analytics-top">
+        <div class="card sim-card">
+          <span class="type-badge type-badge--simulated" data-i18n="type_simulated">Simulated</span>
+          <p class="label" data-i18n="ana_weighted">Weighted illustrative return</p>
+          <p class="hero-return" id="anaReturn">–</p>
+          <p class="fineprint" data-i18n="ana_weighted_note"></p>
+        </div>
+        <div class="card panel">
+          <div class="panel-head">
+            <h2 data-i18n="ana_contrib">Contribution by category</h2>
+            <span class="type-badge type-badge--simulated" data-i18n="type_simulated">Simulated</span>
+          </div>
+          <ul class="returns" id="contribList"></ul>
+        </div>
+      </div>
+
+      <div class="card panel">
+        <div class="panel-head">
+          <h2 data-i18n="ana_table">Historical performance by category</h2>
+          <span class="type-badge type-badge--historical" data-i18n="type_historical">Historical</span>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="histTable"></table>
+        </div>
+      </div>
+
+      <h2 class="section-title" data-i18n="ana_insights">Insights</h2>
+      <div class="insights" id="insightList"></div>
     </section>
 
+
+    <!-- ----- PROFILE AND PRIVACY ----- -->
     <section class="view" id="view-profile" hidden>
-      <div class="placeholder card">
-        <h1 data-i18n="nav_profile">Profile and Privacy</h1>
-        <p data-i18n="soon">This section will be added soon.</p>
+      <div class="page-head">
+        <p class="eyebrow" data-i18n="nav_profile">Profile and Privacy</p>
+        <h1 data-i18n="prof_title">Profile and privacy</h1>
+        <p class="lead" data-i18n="prof_lead"></p>
+      </div>
+
+      <div class="profile-grid">
+
+        <div class="card panel">
+          <div class="avatar-row">
+            <span class="avatar" id="avatar">FF</span>
+            <div>
+              <p class="avatar-name" id="profileName"></p>
+              <span class="badge" data-i18n="role_investor">Investor</span>
+            </div>
+          </div>
+          <label class="label" for="nameInput" data-i18n="prof_name">Full name</label>
+          <input class="input" id="nameInput" type="text">
+          <label class="label" for="emailInput" data-i18n="prof_email">Email</label>
+          <input class="input" id="emailInput" type="email" readonly>
+          <button class="btn" type="button" data-i18n="prof_save">Save profile</button>
+        </div>
+
+        <div class="card panel">
+          <h2 data-i18n="vis_title">Visibility</h2>
+          <div class="choice-group">
+            <label class="choice">
+              <input type="radio" name="visibility" value="anon" checked>
+              <span class="choice-body">
+                <svg class="icon"><use href="#i-eye-off"/></svg>
+                <span><strong data-i18n="vis_anon">Stay anonymous</strong><small data-i18n="vis_anon_text"></small></span>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="visibility" value="public">
+              <span class="choice-body">
+                <svg class="icon"><use href="#i-eye"/></svg>
+                <span><strong data-i18n="vis_public">Be visible</strong><small data-i18n="vis_public_text"></small></span>
+              </span>
+            </label>
+          </div>
+          <div class="preview">
+            <p class="label" data-i18n="vis_preview">How other investors see you</p>
+            <p class="preview-name" id="previewName"></p>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <h2 data-i18n="priv_title">Always private</h2>
+          <p class="fineprint" data-i18n="priv_text"></p>
+          <ul class="private-list">
+            <li><svg class="icon"><use href="#i-lock"/></svg><span data-i18n="priv_capital">Capital amounts</span></li>
+            <li><svg class="icon"><use href="#i-lock"/></svg><span data-i18n="priv_docs">Personal documents</span></li>
+            <li><svg class="icon"><use href="#i-lock"/></svg><span data-i18n="priv_fin">Financial data</span></li>
+          </ul>
+        </div>
+
+        <div class="card panel panel--later">
+          <h2 data-i18n="later_title">Coming in a later phase</h2>
+          <ul class="later-list">
+            <li><span data-i18n="later_1"></span><i data-i18n="later_tag">Later</i></li>
+            <li><span data-i18n="later_2"></span><i data-i18n="later_tag">Later</i></li>
+            <li><span data-i18n="later_3"></span><i data-i18n="later_tag">Later</i></li>
+            <li><span data-i18n="later_4"></span><i data-i18n="later_tag">Later</i></li>
+          </ul>
+        </div>
+
       </div>
     </section>
 
+
+    <!-- ----- ADMIN PANEL ----- -->
     <section class="view" id="view-admin" hidden>
-      <div class="placeholder card">
-        <h1 data-i18n="nav_admin">Admin Panel</h1>
-        <p data-i18n="soon">This section will be added soon.</p>
+      <div class="page-head">
+        <p class="eyebrow" data-i18n="nav_admin">Admin Panel</p>
+        <h1 data-i18n="adm_title">Admin panel</h1>
+        <p class="lead" data-i18n="adm_lead"></p>
+        <span class="badge" data-i18n="adm_only">Admin only</span>
+      </div>
+
+      <div class="stats" id="adminStats"></div>
+
+      <div class="admin-grid">
+
+        <div class="card panel admin-wide">
+          <div class="panel-head">
+            <h2 data-i18n="adm_plans">Plans awaiting review</h2>
+            <span class="tag" data-i18n="adm_pending">Pending</span>
+          </div>
+          <ul class="rows" id="planRows"></ul>
+        </div>
+
+        <div class="card panel">
+          <div class="panel-head">
+            <h2 data-i18n="adm_users">Users and access</h2>
+          </div>
+          <ul class="rows" id="userRows"></ul>
+        </div>
+
+        <div class="card panel">
+          <div class="panel-head">
+            <h2 data-i18n="adm_categories">Categories</h2>
+            <button class="btn btn--small" type="button"><span data-i18n="adm_add">Add</span></button>
+          </div>
+          <ul class="rows" id="categoryRows"></ul>
+        </div>
+
+        <div class="card panel">
+          <div class="panel-head">
+            <h2 data-i18n="adm_projects">Project records</h2>
+            <button class="btn btn--small" type="button"><span data-i18n="adm_add">Add</span></button>
+          </div>
+          <ul class="rows" id="projectRows"></ul>
+        </div>
+
+        <div class="card panel">
+          <div class="panel-head">
+            <h2 data-i18n="adm_updates">Updates and performance data</h2>
+          </div>
+          <div class="action-stack">
+            <button class="btn" type="button" data-i18n="adm_publish">Publish update</button>
+            <button class="btn btn--ghost" type="button" data-i18n="adm_edit_perf">Edit performance data</button>
+          </div>
+          <h3 class="mini-title" data-i18n="adm_audit">Audit trail</h3>
+          <ul class="audit" id="auditList"></ul>
+        </div>
+
       </div>
     </section>
 
@@ -199,26 +438,33 @@
   <nav class="bottom-bar" aria-label="Main">
     <a class="bar-link" href="#dashboard" data-view="dashboard">
       <svg class="icon"><use href="#i-dashboard"/></svg>
-      <span data-i18n="bar_dashboard">Home</span>
+      <span data-i18n="nav_dashboard">Dashboard</span>
     </a>
     <a class="bar-link" href="#investments" data-view="investments">
       <svg class="icon"><use href="#i-invest"/></svg>
-      <span data-i18n="bar_investments">Invest</span>
+      <span data-i18n="nav_investments">My Investments</span>
     </a>
     <a class="bar-link" href="#projects" data-view="projects">
       <svg class="icon"><use href="#i-projects"/></svg>
-      <span data-i18n="bar_projects">Projects</span>
+      <span data-i18n="nav_projects">Projects</span>
     </a>
     <a class="bar-link" href="#analytics" data-view="analytics">
       <svg class="icon"><use href="#i-analytics"/></svg>
-      <span data-i18n="bar_analytics">Analytics</span>
+      <span data-i18n="nav_analytics">Analytics</span>
     </a>
     <a class="bar-link" href="#profile" data-view="profile">
       <svg class="icon"><use href="#i-profile"/></svg>
-      <span data-i18n="bar_profile">Profile</span>
+      <span data-i18n="nav_profile">Profile and Privacy</span>
+    </a>
+    <a class="bar-link" href="#admin" data-view="admin">
+      <svg class="icon"><use href="#i-admin"/></svg>
+      <span data-i18n="nav_admin">Admin Panel</span>
     </a>
   </nav>
 
-  <script type="module" src="./main.js"></script>
+  <script src="./data.js"></script>
+  <script src="./i18n.js"></script>
+  <script src="./sections.js"></script>
+  <script src="./main.js"></script>
 </body>
 </html>

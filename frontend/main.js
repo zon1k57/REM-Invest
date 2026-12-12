@@ -1,7 +1,3 @@
-import { DEMO } from "./data.js";
-import { TEXT } from "./i18n.js";
-import { createStatCard } from "./components/stat-card.js";
-
 /* ==========================================================
    MAIN SCRIPT
    1. Language switch (EN / MK)
@@ -45,6 +41,7 @@ function setLanguage(lang) {
   });
 
   renderDashboard();
+  renderSections();          // see sections.js
 }
 
 document.querySelectorAll(".lang-btn").forEach(function (btn) {
@@ -89,6 +86,10 @@ function showView(name) {
     link.classList.toggle("is-active", link.dataset.view === name);
   });
 
+  // remember the open section, so a refresh or a new visit returns to it
+  try { localStorage.setItem("rem-view", name); } catch (e) { /* ignore */ }
+  if (location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+
   closeDrawer();
   window.scrollTo(0, 0);
 }
@@ -115,17 +116,10 @@ function renderDashboard() {
   document.getElementById("weightedReturn").textContent = formatPercent(weighted);
 
   // Stats
-  const stats = [
-    [t("stat_active"), DEMO.activeProjects],
-    [t("stat_completed"), DEMO.completedProjects],
-    [t("stat_categories"), selected.length],
-    [t("stat_profit"), formatEuro(profit)]
-  ];
-  document.getElementById("stats").replaceChildren(
-    ...stats.map(function (stat) {
-      return createStatCard(stat[0], stat[1]);
-    })
-  );
+  document.getElementById("statActive").textContent     = DEMO.activeProjects;
+  document.getElementById("statCompleted").textContent  = DEMO.completedProjects;
+  document.getElementById("statCategories").textContent = selected.length;
+  document.getElementById("statProfit").textContent     = formatEuro(profit);
 
   renderAllocation(selected);
   renderReturns();
@@ -192,7 +186,12 @@ function renderActivity() {
 /* ---------- START ---------- */
 
 let savedLang = "en";
-try { savedLang = localStorage.getItem("rem-lang") || "en"; } catch (e) { /* ignore */ }
+let savedView = "dashboard";
+try {
+  savedLang = localStorage.getItem("rem-lang") || "en";
+  savedView = localStorage.getItem("rem-view") || "dashboard";
+} catch (e) { /* ignore */ }
 
+initSections();                                   // see sections.js
 setLanguage(savedLang === "mk" ? "mk" : "en");
-showView(location.hash.replace("#", "") || "dashboard");
+showView(location.hash.replace("#", "") || savedView);
