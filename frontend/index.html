@@ -6,6 +6,11 @@
     <meta name="description" content="REM Invest starter application" />
     <title>REM Invest</title>
     <link rel="stylesheet" href="./styles.css" />
+    <script>
+  if (!localStorage.getItem('token') && !sessionStorage.getItem('token')) {
+    window.location.replace('/najava.html');
+  }
+</script>
     <script type="module" src="./app.js"></script>
   </head>
   <body>
