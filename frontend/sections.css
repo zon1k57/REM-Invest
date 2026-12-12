@@ -511,3 +511,6 @@
   .prop .cat-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .prop .cat-hist { margin-left: 40px; flex-basis: 100%; }
 }
+/* summary of one property */
+.unit-summary { padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--radius); }
+.unit-summary .mini-title { margin: 0 0 12px; }

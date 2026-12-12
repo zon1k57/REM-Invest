@@ -11,7 +11,7 @@ const DEMO = {
   anonymousId: 1042,
 
   // Total capital in EUR
-  capital: 200000,
+  capital: 2000000,
 
   // Starting % of the capital that can be invested (changed in My Investments)
   investablePercent: 50,

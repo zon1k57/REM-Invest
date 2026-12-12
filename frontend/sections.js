@@ -175,6 +175,7 @@ function renderInvestments() {
         '<svg class="icon prop-arrow"><use href="#i-arrow"/></svg>' +
       "</button>" +
       (open ? '<div class="prop-body"><p class="fineprint">' + t("split_hint").replace("{v}", formatEuro(myAmount(p.id))) + "</p>" +
+        '<div class="unit-summary"></div>' +
         '<div class="cat-list">' + DEMO.categories.map(splitRow).join("") + "</div>" +
         '<p class="plan-status" role="status"></p></div>' : "") +
     "</article>";
@@ -183,6 +184,29 @@ function renderInvestments() {
 
   byId("capitalFixed").textContent = formatEuro(DEMO.capital);
   updateInvestments();
+}
+
+// Summary of ONE property: how its money is split between the categories
+function unitSummary(id) {
+  const amount = myAmount(id);
+  let bar = "";
+  let rows = "";
+
+  function row(dot, label, share) {
+    return "<li" + (share ? "" : ' class="is-muted"') + '><span class="dot ' + dot + '"></span><span>' + label + "</span>" +
+      "<strong>" + formatShare(share) + " · " + formatEuro(amount * share / 100) + "</strong></li>";
+  }
+
+  DEMO.categories.forEach(function (c, i) {
+    const share = splitOf(id)[c.key] || 0;
+    if (share) bar += '<span class="alloc-seg alloc-seg--' + (i + 1) + '" style="width:' + share + '%"></span>';
+    rows += row("alloc-seg--" + (i + 1), t(c.key), share);
+  });
+  rows += row("dot--rest", t("unit_rest"), 100 - splitTotal(id));
+
+  return '<h3 class="mini-title">' + t("unit_summary") + "</h3>" +
+    '<div class="alloc-bar" aria-hidden="true">' + bar + "</div>" +
+    '<ul class="alloc-legend">' + rows + "</ul>";
 }
 
 // Refresh every number on the page (keeps the sliders in place while dragging)
@@ -223,6 +247,9 @@ function updateInvestments() {
       if (document.activeElement !== field || Number(field.value) > share) field.value = share;
       row.querySelector(".cat-amount").innerHTML = "= <strong>" + formatEuro(myAmount(id) * share / 100) + "</strong>";
     });
+
+    const summary = card.querySelector(".unit-summary");
+    if (summary) summary.innerHTML = unitSummary(id);
 
     const status = card.querySelector(".plan-status");
     if (status) {
@@ -649,4 +676,4 @@ function renderSections() {
   renderAnalytics();
   renderProfile();
   renderAdmin();
-} 
+}
