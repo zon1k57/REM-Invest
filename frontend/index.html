@@ -190,11 +190,8 @@
  
         <!-- capital -->
         <div class="card capital-card">
-          <label class="label" for="capitalInput" data-i18n="inv_capital">Total capital (EUR)</label>
-          <div class="money-field">
-            <span>€</span>
-            <input id="capitalInput" type="text" inputmode="numeric" autocomplete="off">
-          </div>
+          <p class="label" data-i18n="inv_capital">Total capital (EUR)</p>
+          <p class="capital-fixed" id="capitalFixed"></p>
           <p class="fineprint" data-i18n="inv_capital_hint"></p>
         </div>
  
@@ -214,6 +211,7 @@
           <dl class="plan-numbers">
             <div><dt data-i18n="inv_allocated">Allocated</dt><dd id="sumAllocated">–</dd></div>
             <div><dt data-i18n="inv_remaining">Remaining</dt><dd id="sumRemaining">–</dd></div>
+            <div><dt data-i18n="inv_invested">Invested in projects</dt><dd id="sumInvested">–</dd></div>
           </dl>
           <p class="plan-status" id="planStatus"></p>
           <button class="btn btn--full" id="confirmBtn" type="button">
@@ -228,6 +226,9 @@
         <div class="cats">
           <h2 class="section-title" data-i18n="inv_choose">Categories and allocation</h2>
           <div class="cat-list" id="catList"></div>
+
+          <h2 class="section-title" data-i18n="my_title">Your project investments</h2>
+          <div class="card"><ul class="rows" id="myInvestList"></ul></div>
         </div>
       </div>
     </section>

@@ -34,17 +34,18 @@ export const DEMO = {
   //  - status:  "active" or "completed"
   //  - cat:     category key
   //  - place:   location key (see i18n.js)
-  //  - invested / target (EUR). For completed projects "target" is the final value.
+  //  - invested / target (EUR). For ACTIVE projects "target" is the amount needed to reach 100%
+  //    (progress = invested / target). For completed projects "target" is the final value.
   //  - ret:     target return % (active) or realized return % (completed)
   //  - progress: 0-100
   //  - art:     which drawing to use (1-4). Add  image: "img/name.jpg"  to use a real photo instead.
   projects: [
-    { id: 1,  name: "Diamond Residence 18",    status: "active",    cat: "cat_renovation",   place: "loc_center",  invested: 185000, target: 245000, ret: 32.4, progress: 72, art: 1 },
-    { id: 2,  name: "Grand River Apartments",  status: "active",    cat: "cat_construction", place: "loc_karpos",  invested: 240000, target: 286000, ret: 19.2, progress: 85, art: 2 },
-    { id: 3,  name: "Urban Living Development",status: "active",    cat: "cat_construction", place: "loc_kisela",  invested: 420000, target: 570000, ret: 35.7, progress: 36, art: 4 },
-    { id: 4,  name: "Karpos Resale Block",     status: "active",    cat: "cat_resale",       place: "loc_karpos",  invested: 310000, target: 366000, ret: 18.1, progress: 58, art: 3 },
-    { id: 5,  name: "Aerodrom Furnishing Set", status: "active",    cat: "cat_furnishing",   place: "loc_aerodrom",invested: 64000,  target: 79000,  ret: 23.4, progress: 48, art: 1 },
-    { id: 6,  name: "Balkan Growth Portfolio", status: "active",    cat: "cat_equities",     place: "loc_region",  invested: 120000, target: 135000, ret: 12.5, progress: 64, art: 2 },
+    { id: 1,  name: "Diamond Residence 18",    status: "active",    cat: "cat_renovation",   place: "loc_center",  invested: 176400, target: 245000, ret: 32.4, progress: 72, art: 1 },
+    { id: 2,  name: "Grand River Apartments",  status: "active",    cat: "cat_construction", place: "loc_karpos",  invested: 243100, target: 286000, ret: 19.2, progress: 85, art: 2 },
+    { id: 3,  name: "Urban Living Development",status: "active",    cat: "cat_construction", place: "loc_kisela",  invested: 205200, target: 570000, ret: 35.7, progress: 36, art: 4 },
+    { id: 4,  name: "Karpos Resale Block",     status: "active",    cat: "cat_resale",       place: "loc_karpos",  invested: 212300, target: 366000, ret: 18.1, progress: 58, art: 3 },
+    { id: 5,  name: "Aerodrom Furnishing Set", status: "active",    cat: "cat_furnishing",   place: "loc_aerodrom",invested: 37900,  target: 79000,  ret: 23.4, progress: 48, art: 1 },
+    { id: 6,  name: "Balkan Growth Portfolio", status: "active",    cat: "cat_equities",     place: "loc_region",  invested: 86400,  target: 135000, ret: 12.5, progress: 64, art: 2 },
 
     { id: 7,  name: "Central Flip 01",         status: "completed", cat: "cat_resale",       place: "loc_center",  invested: 140000, target: 181000, ret: 29.4, progress: 100, art: 3 },
     { id: 8,  name: "Lake View Renovation",    status: "completed", cat: "cat_renovation",   place: "loc_ohrid",   invested: 95000,  target: 120500, ret: 26.8, progress: 100, art: 1 },
