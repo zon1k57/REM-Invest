@@ -1,4 +1,4 @@
-# ILoveEmilia
+# REM Invest
 
 A starter project with a Python/FastAPI backend managed by `uv` and a framework-free vanilla JavaScript frontend.
 

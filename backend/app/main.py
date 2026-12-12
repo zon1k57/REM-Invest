@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="ILoveEmilia API")
+app = FastAPI(title="REM Invest API")
 
 app.add_middleware(
     CORSMiddleware,
