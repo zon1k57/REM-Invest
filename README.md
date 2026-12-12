@@ -6,6 +6,7 @@ A starter project with a Python/FastAPI backend managed by `uv` and a framework-
 
 - Python 3.11+
 - [uv](https://docs.astral.sh/uv/)
+- Node.js 20.19+ and npm
 
 ## Run the backend
 
@@ -19,11 +20,12 @@ The API is available at `http://127.0.0.1:8000`. Interactive API documentation i
 
 ## Run the frontend
 
-In another terminal, serve the frontend directory with Python's built-in HTTP server:
+In another terminal:
 
 ```powershell
 cd frontend
-python -m http.server 5500
+npm install
+npm run dev
 ```
 
-Open `http://127.0.0.1:5500`. The page requests the backend health endpoint at `http://127.0.0.1:8000/api/health`.
+Open `http://127.0.0.1:5500`. The page requests the backend health endpoint at `http://127.0.0.1:8000/api/health`. Run `npm run build` to create a production build in `frontend/dist`.
