@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
     is_active  BOOLEAN NOT NULL DEFAULT TRUE,
     avatar     VARCHAR(500) NULL,
     capital    BIGINT UNSIGNED NOT NULL DEFAULT 0,
+<<<<<<< HEAD
     investable_percent TINYINT UNSIGNED NOT NULL DEFAULT 50,
     CONSTRAINT chk_users_investable_percent CHECK (investable_percent <= 100)
 );
@@ -30,18 +31,30 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     CONSTRAINT fk_user_session_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_user_sessions_expiry (expires_at),
     INDEX idx_user_sessions_user (user_id)
+=======
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+>>>>>>> dc8cc93 (Added created and updated timestamps to all tables)
 );
 
 CREATE TABLE IF NOT EXISTS categories (
     id   BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE
+    name VARCHAR(100) NOT NULL UNIQUE,
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS category_allocations (
     id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id     BIGINT UNSIGNED NOT NULL,
     category_id BIGINT UNSIGNED NOT NULL,
+<<<<<<< HEAD
     allocated   TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (allocated <= 100),
+=======
+    allocated   BIGINT UNSIGNED NOT NULL DEFAULT 0 CHECK BETWEEN 0 AND 100,
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+>>>>>>> dc8cc93 (Added created and updated timestamps to all tables)
     UNIQUE KEY uq_user_category (user_id, category_id),
     CONSTRAINT fk_alloc_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_alloc_category FOREIGN KEY (category_id) REFERENCES categories(id)
@@ -57,6 +70,9 @@ CREATE TABLE IF NOT EXISTS projects (
     realized_return DECIMAL(7, 4) NULL,
     location    VARCHAR(255) NOT NULL,
     image       VARCHAR(500) NULL,
+    active      BOOLEAN SET NOT NULL DEFAULT TRUE,
+    created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_project_category FOREIGN KEY (category_id) REFERENCES categories(id)
 );
 
