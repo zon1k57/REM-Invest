@@ -1,11 +1,10 @@
-import { getAdminSummary, getCurrentUser, getPortal, login, logout, register } from "./api.js";
+import { getAdminSummary, getCurrentUser, getPortal, login, logout } from "./api.js";
 import { DEMO } from "./data.js";
 import { formatEuro, formatPercent, setCurrentLang, t } from "./shared.js";
 import { initSections, renderSections } from "./sections.js";
 
 let authenticated = false;
 let sectionsInitialized = false;
-let authMode = "login";
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, function (character) {
@@ -31,8 +30,6 @@ function setLanguage(lang) {
   document.querySelectorAll(".lang-btn").forEach(function (btn) {
     btn.classList.toggle("is-active", btn.dataset.lang === lang);
   });
-  updateAuthMode();
-
   if (authenticated) {
     renderDashboard();
     renderSections();
@@ -210,20 +207,6 @@ function hydratePortal(portal) {
   DEMO.admin = null;
 }
 
-function updateAuthMode() {
-  const registering = authMode === "register";
-  document.getElementById("registerFields").hidden = !registering;
-  document.getElementById("authFirstName").required = registering;
-  document.getElementById("authLastName").required = registering;
-  document.getElementById("authPassword").autocomplete = registering ? "new-password" : "current-password";
-  document.getElementById("authPassword").minLength = registering ? 8 : 1;
-  document.getElementById("authSubmit").textContent = t(registering ? "auth_register" : "auth_signin");
-  document.getElementById("loginTab").classList.toggle("is-active", !registering);
-  document.getElementById("registerTab").classList.toggle("is-active", registering);
-  document.getElementById("loginTab").classList.toggle("btn--ghost", registering);
-  document.getElementById("registerTab").classList.toggle("btn--ghost", !registering);
-}
-
 function setAuthVisible(visible) {
   document.body.classList.toggle("auth-required", visible);
   document.getElementById("authGate").hidden = !visible;
@@ -262,14 +245,6 @@ async function startPortal() {
 }
 
 const authForm = document.getElementById("authForm");
-document.getElementById("loginTab").addEventListener("click", function () {
-  authMode = "login";
-  updateAuthMode();
-});
-document.getElementById("registerTab").addEventListener("click", function () {
-  authMode = "register";
-  updateAuthMode();
-});
 authForm.addEventListener("submit", async function (event) {
   event.preventDefault();
   const feedback = document.getElementById("authFeedback");
@@ -281,15 +256,7 @@ authForm.addEventListener("submit", async function (event) {
     password: document.getElementById("authPassword").value,
   };
   try {
-    if (authMode === "register") {
-      await register({
-        ...credentials,
-        first_name: document.getElementById("authFirstName").value,
-        last_name: document.getElementById("authLastName").value,
-      });
-    } else {
-      await login(credentials);
-    }
+    await login(credentials);
     await startPortal();
   } catch (error) {
     feedback.textContent = error.message;

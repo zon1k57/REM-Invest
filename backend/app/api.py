@@ -4,9 +4,11 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from pymysql.connections import Connection
 
-from app.auth import CurrentUser
+from app.auth import CurrentUser, create_account
 from app.database import get_db
 from app.schemas import (
+    AccountCreate,
+    CurrentUserRead,
     InvestmentSettingsUpdate,
     PlanReviewUpdate,
     PlanWrite,
@@ -36,6 +38,29 @@ def _admin_user(user: CurrentUser) -> CurrentUser:
 
 
 AdminUser = Annotated[CurrentUser, Depends(_admin_user)]
+
+
+@router.post(
+    "/admin/users",
+    response_model=CurrentUserRead,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_admin_user(
+    payload: AccountCreate,
+    admin: AdminUser,
+    connection: DbConnection,
+) -> CurrentUserRead:
+    created_user = create_account(payload, connection)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'user', %s, 'user.created', JSON_OBJECT())
+            """,
+            (admin.id, created_user.id),
+        )
+    connection.commit()
+    return created_user
 
 
 @router.get("/portal")

@@ -2,14 +2,14 @@ import unittest
 
 from fastapi import HTTPException, Response
 
-from app.api import invest_in_project, save_plan, update_project_splits
-from app.auth import PASSWORD_HASH, _session_digest, login, register
+from app.api import _admin_user, create_admin_user, invest_in_project, router as api_router, save_plan, update_project_splits
+from app.auth import PASSWORD_HASH, login, router as auth_router
 from app.schemas import (
+    AccountCreate,
     LoginRequest,
     PlanWrite,
     ProjectInvestmentCreate,
     ProjectSplitsUpdate,
-    RegisterRequest,
 )
 
 
@@ -101,25 +101,34 @@ class FakeInvestmentConnection(FakeConnection):
 
 
 class AuthenticationTests(unittest.TestCase):
-    def test_registration_hashes_password_and_issues_hashed_session(self):
+    def test_account_creation_requires_admin_and_has_no_public_registration_route(self):
+        create_route = next(route for route in api_router.routes if route.path == "/api/admin/users")
+        self.assertIn(_admin_user, [dependency.call for dependency in create_route.dependant.dependencies])
+        self.assertNotIn("/api/auth/register", [route.path for route in auth_router.routes])
+
+        with self.assertRaises(HTTPException) as raised:
+            _admin_user(type("User", (), {"is_admin": False})())
+
+        self.assertEqual(raised.exception.status_code, 403)
+
+    def test_admin_account_creation_hashes_password_without_signing_in_user(self):
         connection = FakeConnection()
-        response = Response()
-        payload = RegisterRequest(
+        admin = type("Admin", (), {"id": 2, "is_admin": True})()
+        payload = AccountCreate(
             first_name=" Test ",
             last_name=" Investor ",
             email="INVESTOR@example.test",
             password="a-safe-password",
         )
 
-        result = register(payload, response, connection)
+        result = create_admin_user(payload, admin, connection)
 
         user_insert = next(query for query, _ in connection.queries if "INSERT INTO users" in query)
         user_values = next(parameters for query, parameters in connection.queries if "INSERT INTO users" in query)
-        session_values = next(parameters for query, parameters in connection.queries if "INSERT INTO user_sessions" in query)
         self.assertNotIn("capital", user_insert.lower())
         self.assertTrue(PASSWORD_HASH.verify("a-safe-password", user_values[3]))
-        self.assertEqual(session_values[0], _session_digest(response.headers["set-cookie"].split("=", 1)[1].split(";", 1)[0]))
-        self.assertIn("httponly", response.headers["set-cookie"].lower())
+        self.assertFalse(any("INSERT INTO user_sessions" in query for query, _ in connection.queries))
+        self.assertTrue(any("user.created" in query for query, _ in connection.queries))
         self.assertEqual(result.email, "investor@example.test")
         self.assertTrue(connection.committed)
 

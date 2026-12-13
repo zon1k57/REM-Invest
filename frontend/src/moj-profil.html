@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Мој профил</title>
+<title>Креирање сметка</title>
 <style>
   :root {
     --bg: #eef2f7;
@@ -90,122 +90,11 @@
 </head>
 <body>
   <main class="card">
-    <h1>Мој профил</h1>
-    <p class="sub">Внесете ги вашите податоци за да продолжите.</p>
-
-    <form id="profil" novalidate>
-      <div class="row">
-        <div class="field">
-          <label for="ime">Име</label>
-          <input id="ime" name="ime" type="text" autocomplete="given-name" required>
-          <div class="err" data-for="ime"></div>
-        </div>
-        <div class="field">
-          <label for="prezime">Презиме</label>
-          <input id="prezime" name="prezime" type="text" autocomplete="family-name" required>
-          <div class="err" data-for="prezime"></div>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="korisnicko">Корисничко име</label>
-        <input id="korisnicko" name="korisnicko" type="text" autocomplete="username" required>
-        <div class="err" data-for="korisnicko"></div>
-      </div>
-
-      <div class="field">
-        <label for="email">Е-пошта</label>
-        <input id="email" name="email" type="email" autocomplete="email" required>
-        <div class="err" data-for="email"></div>
-      </div>
-
-      <div class="field">
-        <label for="telefon">Телефонски број</label>
-        <input id="telefon" name="telefon" type="tel" autocomplete="tel" placeholder="+389 70 123 456">
-        <div class="err" data-for="telefon"></div>
-      </div>
-
-      <div class="row">
-        <div class="field">
-          <label for="datum">Датум на раѓање</label>
-          <input id="datum" name="datum" type="date">
-        </div>
-        <div class="field">
-          <label for="pol">Пол</label>
-          <select id="pol" name="pol">
-            <option value="">Изберете</option>
-            <option value="m">Машки</option>
-            <option value="z">Женски</option>
-            <option value="d">Друго</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="grad">Град</label>
-        <input id="grad" name="grad" type="text" autocomplete="address-level2">
-      </div>
-
-      <div class="field">
-        <label for="lozinka">Лозинка</label>
-        <input id="lozinka" name="lozinka" type="password" autocomplete="new-password" required>
-        <div class="err" data-for="lozinka"></div>
-      </div>
-
-      <div class="field">
-        <label for="lozinka2">Повторете ја лозинката</label>
-        <input id="lozinka2" name="lozinka2" type="password" autocomplete="new-password" required>
-        <div class="err" data-for="lozinka2"></div>
-      </div>
-
-      <button type="submit">Зачувај го профилот</button>
-      <div class="ok" id="ok" role="status">Профилот е успешно зачуван.</div>
-    </form>
+    <h1>Креирање сметка</h1>
+    <p class="sub">Креирањето сметки е достапно само за администратори. Обратете се до администраторот за пристап.</p>
     <p style="text-align:center;margin:20px 0 0;font-size:.92rem;color:var(--muted)">
-      Веќе имате профил? <a href="najava.html" style="color:var(--accent);font-weight:600">Најавете се</a>
+      <a href="najava.html" style="color:var(--accent);font-weight:600">Назад кон најавата</a>
     </p>
   </main>
-
-<script>
-  const form = document.getElementById('profil');
-  const msg = {
-    required: 'Ова поле е задолжително.',
-    email: 'Внесете валидна е-пошта.',
-    short: 'Лозинката мора да има најмалку 8 знаци.',
-    match: 'Лозинките не се совпаѓаат.'
-  };
-
-  function setErr(name, text) {
-    form.querySelector('[data-for="' + name + '"]').textContent = text || '';
-  }
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    let valid = true;
-    document.getElementById('ok').style.display = 'none';
-
-    ['ime', 'prezime', 'korisnicko', 'email', 'lozinka', 'lozinka2'].forEach(function (n) {
-      const v = form[n].value.trim();
-      setErr(n, v ? '' : msg.required);
-      if (!v) valid = false;
-    });
-
-    const email = form.email.value.trim();
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setErr('email', msg.email); valid = false;
-    }
-    if (form.lozinka.value && form.lozinka.value.length < 8) {
-      setErr('lozinka', msg.short); valid = false;
-    }
-    if (form.lozinka2.value && form.lozinka.value !== form.lozinka2.value) {
-      setErr('lozinka2', msg.match); valid = false;
-    }
-
-    if (valid) {
-      // Овде испратете ги податоците до серверот (fetch/AJAX).
-      document.getElementById('ok').style.display = 'block';
-    }
-  });
-</script>
 </body>
 </html>

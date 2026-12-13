@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import router as portal_router
 from app.auth import router as auth_router
+from app.properties import router as properties_router
 from app.projects import router as projects_router
 
 app = FastAPI(title="REM Invest API")
@@ -22,6 +23,7 @@ app.add_middleware(
 
 app.include_router(auth_router)
 app.include_router(portal_router)
+app.include_router(properties_router)
 app.include_router(projects_router)
 
 

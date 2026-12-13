@@ -3,6 +3,7 @@
    ============================================================ */
 import { getProject, getProjects } from './api.js';
 import { applyLanguage, getLanguage, translate } from './i18n.js';
+import { initPropertyDetails, initPropertyListings } from './properties.js';
 
 /* ---------- Header scroll state ---------- */
 const siteHeader = document.querySelector('.site-header');
@@ -385,7 +386,7 @@ function initBuyPage() {
   load();
 }
 
-function initDetailsPage() {
+function initInvestmentDetailsPage() {
   const title = document.getElementById('detTitle');
   if (!title) return;
   const projectId = new URLSearchParams(location.search).get('id');
@@ -801,8 +802,9 @@ function initOrbit() {
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
   applyLanguage();
-  initProjectsPage();
   initDetailsPage();
+  initPropertyListings();
+  initPropertyDetails();
   initTestimonials();
   initInquiryForm('homeInquiry', 'homeInquirySuccess');
   initInquiryForm('contactForm', 'contactSuccess');

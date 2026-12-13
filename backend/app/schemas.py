@@ -43,7 +43,7 @@ class UserCreate(SchemaModel):
         return value
 
 
-class RegisterRequest(SchemaModel):
+class AccountCreate(SchemaModel):
     first_name: str = Field(min_length=1, max_length=100)
     last_name: str = Field(min_length=1, max_length=100)
     email: EmailAddress = Field(min_length=3, max_length=255)
@@ -185,3 +185,33 @@ class PublicProjectListRead(SchemaModel):
     page: int = Field(ge=1)
     page_size: int = Field(ge=1, le=30)
     categories: list[str]
+
+
+PropertyDealType = Literal["sale", "long_term", "short_term"]
+
+
+class PublicPropertyRead(SchemaModel):
+    id: int = Field(ge=1, le=MAX_UNSIGNED_BIGINT)
+    title: str = Field(min_length=1, max_length=255)
+    description: str | None = None
+    deal_type: PropertyDealType
+    property_type: str = Field(min_length=1, max_length=100)
+    price: int = Field(ge=0, le=MAX_UNSIGNED_BIGINT)
+    location: str = Field(min_length=1, max_length=255)
+    bedrooms: int = Field(ge=0, le=255)
+    bathrooms: int = Field(ge=0, le=255)
+    guest_capacity: int | None = Field(default=None, ge=1, le=255)
+    area_sqm: float = Field(ge=0)
+    image: str | None = Field(default=None, max_length=500)
+    lease_months: int | None = Field(default=None, ge=1, le=65535)
+    created_at: datetime
+    updated_at: datetime
+
+
+class PublicPropertyListRead(SchemaModel):
+    items: list[PublicPropertyRead]
+    total: int = Field(ge=0)
+    page: int = Field(ge=1)
+    page_size: int = Field(ge=1, le=30)
+    property_types: list[str]
+    locations: list[str]

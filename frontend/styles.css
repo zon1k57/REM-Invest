@@ -74,13 +74,13 @@ body.auth-required .menu-btn { display: none; }
 
 .auth-card h1 { margin: 8px 0 12px; }
 .auth-card .lead { margin-bottom: 22px; }
-.auth-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
 .auth-card form { display: grid; gap: 10px; }
 .auth-card .label { margin-top: 6px; }
 .auth-feedback, .app-feedback { color: var(--cta); font-size: .9rem; }
 .auth-feedback { min-height: 1.4em; }
 .app-feedback { margin-left: auto; }
 .app-feedback:empty { display: none; }
+.admin-user-form { display: grid; gap: 10px; margin-bottom: 20px; }
 
 h1, h2 { font-family: var(--font-title); font-weight: 600; line-height: 1.15; }
 

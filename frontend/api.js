@@ -35,10 +35,6 @@ export function login(credentials) {
   return request("/api/auth/login", { method: "POST", body: JSON.stringify(credentials) });
 }
 
-export function register(details) {
-  return request("/api/auth/register", { method: "POST", body: JSON.stringify(details) });
-}
-
 export function logout() {
   return request("/api/auth/logout", { method: "POST" });
 }
@@ -78,6 +74,10 @@ export function saveProjectSplits(projectId, allocations) {
 
 export function getAdminSummary() {
   return request("/api/admin/summary");
+}
+
+export function createUser(details) {
+  return request("/api/admin/users", { method: "POST", body: JSON.stringify(details) });
 }
 
 export function updateUserAccess(userId, isActive) {

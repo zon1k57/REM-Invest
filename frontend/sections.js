@@ -1,6 +1,7 @@
 import { DEMO } from "./data.js";
 import { formatEuro, formatPercent, t } from "./shared.js";
 import {
+  createUser,
   getAdminSummary,
   investInProject,
   reviewPlan,
@@ -780,6 +781,29 @@ async function refreshAdmin() {
 }
 
 function initAdmin() {
+  byId("createUserForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submit = form.querySelector('[type="submit"]');
+    submit.disabled = true;
+    byId("adminFeedback").textContent = "";
+    try {
+      await createUser({
+        first_name: byId("newUserFirstName").value,
+        last_name: byId("newUserLastName").value,
+        email: byId("newUserEmail").value,
+        password: byId("newUserPassword").value,
+      });
+      form.reset();
+      await refreshAdmin();
+      byId("adminFeedback").textContent = t("adm_account_created");
+    } catch (error) {
+      byId("adminFeedback").textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
   byId("planRows").addEventListener("click", async function (event) {
     const button = event.target.closest("[data-review-plan]");
     if (!button) return;

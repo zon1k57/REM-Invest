@@ -11,7 +11,7 @@ from pwdlib.exceptions import UnknownHashError
 from pymysql.connections import Connection
 
 from app.database import get_db
-from app.schemas import CurrentUserRead, LoginRequest, RegisterRequest
+from app.schemas import AccountCreate, CurrentUserRead, LoginRequest
 
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
 SESSION_COOKIE = "rem_session"
@@ -98,8 +98,7 @@ def get_current_user(
 CurrentUser = Annotated[CurrentUserRead, Depends(get_current_user)]
 
 
-@router.post("/register", response_model=CurrentUserRead, status_code=status.HTTP_201_CREATED)
-def register(payload: RegisterRequest, response: Response, connection: DbConnection) -> CurrentUserRead:
+def create_account(payload: AccountCreate, connection: Connection) -> CurrentUserRead:
     email = str(payload.email).casefold()
     password_hash = PASSWORD_HASH.hash(payload.password.get_secret_value())
     try:
@@ -122,9 +121,6 @@ def register(payload: RegisterRequest, response: Response, connection: DbConnect
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists") from error
         raise
 
-    token = _new_session(connection, user_id)
-    connection.commit()
-    _set_session_cookie(response, token)
     return _read_user(connection, user_id)
 
 

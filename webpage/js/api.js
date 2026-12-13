@@ -33,3 +33,19 @@ export function getProjects(filters = {}) {
 export function getProject(projectId) {
   return request(`/api/projects/${encodeURIComponent(projectId)}`);
 }
+
+export function getProperties(filters = {}) {
+  const query = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (Array.isArray(value)) {
+      value.forEach((item) => query.append(key, item));
+    } else if (value !== undefined && value !== null && value !== "") {
+      query.set(key, value);
+    }
+  });
+  return request(`/api/properties?${query}`);
+}
+
+export function getProperty(propertyId) {
+  return request(`/api/properties/${encodeURIComponent(propertyId)}`);
+}
