@@ -2,6 +2,7 @@
    REM Real Estate — shared interactions
    ============================================================ */
 import { getProject, getProjects } from './api.js';
+import { applyLanguage, getLanguage, translate } from './i18n.js';
 
 /* ---------- Header ---------- */
 const header = document.querySelector('.site-header');
@@ -45,16 +46,17 @@ function escapeHtml(value) {
 }
 
 function projectMoney(amount) {
-  return new Intl.NumberFormat('en-IE', {
+  return new Intl.NumberFormat(getLanguage() === 'mk' ? 'mk-MK' : 'en-IE', {
     style: 'currency', currency: 'EUR', maximumFractionDigits: 0
   }).format(amount);
 }
 
 function projectCategoryName(category) {
-  return String(category || '')
+  const name = String(category || '')
     .replace(/^cat_/, '')
     .replace(/_/g, ' ')
     .replace(/\b\w/g, char => char.toUpperCase());
+  return translate(name);
 }
 
 function projectImage(project) {
@@ -69,7 +71,7 @@ function projectCardHTML(project) {
     ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(project.name)}" loading="lazy">`
     : `<div class="pc-empty-image">${escapeHtml(projectCategoryName(project.category))}</div>`;
   const returnText = project.return_pct === null
-    ? '' : `<span>${escapeHtml(project.return_label)}: ${escapeHtml(project.return_pct)}%</span>`;
+    ? '' : `<span>${escapeHtml(translate(project.return_label))}: ${escapeHtml(project.return_pct)}%</span>`;
   return `
   <article class="prop-card reveal in">
     <div class="pc-media">
@@ -77,19 +79,19 @@ function projectCardHTML(project) {
       <div class="badges"><span class="badge badge-solid">${escapeHtml(projectCategoryName(project.category))}</span></div>
     </div>
     <div class="pc-body">
-      <span class="pc-loc">${ICONS.pin}${escapeHtml(project.location)}</span>
+      <span class="pc-loc">${ICONS.pin}${escapeHtml(translate(project.location))}</span>
       <h3 class="pc-title">${escapeHtml(project.name)}</h3>
       <div class="pc-meta">
-        <span>Target: ${escapeHtml(projectMoney(project.price))}</span>
-        <span>Funded: ${escapeHtml(projectMoney(project.invested))}</span>
+        <span>${escapeHtml(translate('Target:'))} ${escapeHtml(projectMoney(project.price))}</span>
+        <span>${escapeHtml(translate('Funded:'))} ${escapeHtml(projectMoney(project.invested))}</span>
         ${returnText}
       </div>
-      <div class="project-progress" aria-label="Funding progress ${project.progress}%">
+      <div class="project-progress" aria-label="${escapeHtml(translate('Funding progress'))} ${project.progress}%">
         <span style="width:${project.progress}%"></span>
       </div>
       <div class="pc-foot">
-        <span class="pc-price">${escapeHtml(project.progress)}% funded</span>
-        <a class="pc-link" href="property-details.html?id=${encodeURIComponent(project.id)}">View project <span class="arr">→</span></a>
+          <span class="pc-price">${escapeHtml(project.progress)}% ${escapeHtml(translate('funded'))}</span>
+          <a class="pc-link" href="property-details.html?id=${encodeURIComponent(project.id)}">${escapeHtml(translate('View project'))} <span class="arr">→</span></a>
       </div>
     </div>
   </article>`;
@@ -107,17 +109,17 @@ function projectRowHTML(project) {
       <div class="badges"><span class="badge badge-solid">${escapeHtml(projectCategoryName(project.category))}</span></div>
     </div>
     <div class="pl-info">
-      <span class="pc-loc">${ICONS.pin}${escapeHtml(project.location)}</span>
+      <span class="pc-loc">${ICONS.pin}${escapeHtml(translate(project.location))}</span>
       <h3 class="pc-title">${escapeHtml(project.name)}</h3>
       <div class="pc-meta">
-        <span>Target: ${escapeHtml(projectMoney(project.price))}</span>
-        <span>Funded: ${escapeHtml(projectMoney(project.invested))}</span>
-        <span>${escapeHtml(project.progress)}% funded</span>
+        <span>${escapeHtml(translate('Target:'))} ${escapeHtml(projectMoney(project.price))}</span>
+        <span>${escapeHtml(translate('Funded:'))} ${escapeHtml(projectMoney(project.invested))}</span>
+        <span>${escapeHtml(project.progress)}% ${escapeHtml(translate('funded'))}</span>
       </div>
     </div>
     <div class="pl-foot">
-      <span class="pc-price">${project.return_pct === null ? '—' : `${escapeHtml(project.return_pct)}% return`}</span>
-      <a class="pc-link" href="property-details.html?id=${encodeURIComponent(project.id)}">View project <span class="arr">→</span></a>
+      <span class="pc-price">${project.return_pct === null ? '—' : `${escapeHtml(project.return_pct)}% ${escapeHtml(translate('return'))}`}</span>
+      <a class="pc-link" href="property-details.html?id=${encodeURIComponent(project.id)}">${escapeHtml(translate('View project'))} <span class="arr">→</span></a>
     </div>
   </article>`;
 }
@@ -125,11 +127,13 @@ function projectRowHTML(project) {
 function renderProjectResults(grid, list, pageBtns, count, result, onPage) {
   grid.innerHTML = result.items.length
     ? result.items.map(projectCardHTML).join('')
-    : '<p>No investment projects match these filters.</p>';
+    : `<p>${escapeHtml(translate('No investment projects match these filters.'))}</p>`;
   list.innerHTML = result.items.map(projectRowHTML).join('');
   const first = result.total ? (result.page - 1) * result.page_size + 1 : 0;
   const last = Math.min(result.page * result.page_size, result.total);
-  count.textContent = `Showing ${first}–${last} of ${result.total} projects`;
+  count.textContent = getLanguage() === 'mk'
+    ? `Прикажани ${first}–${last} од ${result.total} проекти`
+    : `Showing ${first}–${last} of ${result.total} projects`;
   pageBtns.innerHTML = '';
   const totalPages = Math.ceil(result.total / result.page_size);
   if (totalPages <= 1) return;
@@ -168,7 +172,9 @@ function initProjectsPage() {
       label.innerHTML = `<input type="checkbox" value="${escapeHtml(category)}"${category === checkedCategory ? ' checked' : ''}> ${escapeHtml(projectCategoryName(category))}`;
       categoryPop.insertBefore(label, categoryPop.querySelector('.pop-actions'));
     });
-    document.getElementById('typeVal').textContent = state.category || 'All categories';
+    document.getElementById('typeVal').textContent = state.category
+      ? projectCategoryName(state.category)
+      : translate('All categories');
     categoryPop.querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
       if (input.checked) categoryPop.querySelectorAll('input').forEach(other => {
         if (other !== input) other.checked = false;
@@ -178,7 +184,7 @@ function initProjectsPage() {
 
   async function load() {
     const currentRequest = ++requestNumber;
-    count.textContent = 'Loading projects…';
+    count.textContent = translate('Loading projects…');
     try {
       const result = await getProjects({
         category: state.category || undefined,
@@ -197,16 +203,18 @@ function initProjectsPage() {
       });
     } catch (error) {
       if (currentRequest !== requestNumber) return;
-      grid.innerHTML = `<p role="alert">Unable to load investment projects: ${escapeHtml(error.message)}</p>`;
+      grid.innerHTML = `<p role="alert">${escapeHtml(translate('Unable to load investment projects:'))} ${escapeHtml(error.message)}</p>`;
       list.innerHTML = '';
       pageBtns.innerHTML = '';
-      count.textContent = 'Projects unavailable';
+      count.textContent = translate('Projects unavailable');
     }
   }
 
   bindDropdown('ddType', 'popType', value => {
     state.category = value || '';
-    document.getElementById('typeVal').textContent = value || 'All categories';
+    document.getElementById('typeVal').textContent = value
+      ? projectCategoryName(value)
+      : translate('All categories');
   });
   bindDropdown('ddPrice', 'popPrice', value => {
     const parse = text => {
@@ -220,7 +228,9 @@ function initProjectsPage() {
       state.minPrice = undefined;
       state.maxPrice = undefined;
     }
-    document.getElementById('priceVal').textContent = value && value !== 'Any target' ? value : 'Any target';
+    document.getElementById('priceVal').textContent = translate(
+      value && value !== 'Any target' ? value : 'Any target'
+    );
   });
   bindDropdown('ddSort', 'popSort', value => {
     state.sort = ({
@@ -228,7 +238,7 @@ function initProjectsPage() {
       'Target — high to low': 'price_desc',
       'Most funded': 'invested_desc'
     })[value] || 'newest';
-    document.getElementById('sortVal').textContent = value || 'Newest';
+    document.getElementById('sortVal').textContent = translate(value || 'Newest');
     page = 1;
     load();
   });
@@ -240,7 +250,7 @@ function initProjectsPage() {
   categoryPop.querySelector('.pop-clear').addEventListener('click', () => {
     state.category = '';
     categoryPop.querySelectorAll('input').forEach(input => { input.checked = false; });
-    document.getElementById('typeVal').textContent = 'All categories';
+    document.getElementById('typeVal').textContent = translate('All categories');
   });
   document.querySelectorAll('.vt-btn').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('.vt-btn').forEach(item => item.classList.remove('active'));
@@ -263,36 +273,37 @@ function initDetailsPage() {
   const hideContent = () => content.forEach(element => { element.hidden = true; });
   if (!projectId) {
     hideContent();
-    setStatus('This project link is missing its ID. Browse the investment projects and select one.');
+    setStatus(translate('This project link is missing its ID. Browse the investment projects and select one.'));
     return;
   }
 
   hideContent();
-  setStatus('Loading investment project…');
+  setStatus(translate('Loading investment project…'));
   getProject(projectId).then(async project => {
     statusEl.hidden = true;
     content.forEach(element => { element.hidden = false; });
-    document.title = `${project.name} — Investment Project | REM Real Estate`;
+    document.title = `${project.name} — ${translate('Investment project')} | REM Real Estate`;
     title.textContent = project.name;
     document.getElementById('detTag').textContent = projectCategoryName(project.category);
     document.getElementById('detPrice').textContent = projectMoney(project.price);
     document.getElementById('crumbDeal').textContent = projectCategoryName(project.category);
-    document.getElementById('projectSummary').textContent =
-      `${project.location} · ${project.progress}% funded · ${project.status === 'completed' ? 'Funding complete' : 'Funding in progress'}.`;
+    document.getElementById('projectSummary').textContent = getLanguage() === 'mk'
+      ? `${translate(project.location)} · ${project.progress}% финансиран · ${translate(project.status === 'completed' ? 'Funding complete' : 'Funding in progress')}.`
+      : `${translate(project.location)} · ${project.progress}% funded · ${translate(project.status === 'completed' ? 'Funding complete' : 'Funding in progress')}.`;
     document.getElementById('detMeta').innerHTML = [
-      [project.location, 'Location'],
-      [projectCategoryName(project.category), 'Category'],
-      [projectMoney(project.invested), 'Amount funded'],
-      [`${project.progress}%`, 'Funding progress']
+      [translate(project.location), translate('Location')],
+      [projectCategoryName(project.category), translate('Category')],
+      [projectMoney(project.invested), translate('Amount funded')],
+      [`${project.progress}%`, translate('Funding progress')]
     ].map(([value, label]) => `
       <div class="dm-cell"><div class="dm-l">${escapeHtml(label)}</div><div class="dm-v">${escapeHtml(value)}</div></div>`).join('');
     const returnValue = project.return_pct === null
-      ? 'Not available' : `${project.return_pct}% (${project.return_label})`;
+      ? translate('Not available') : `${project.return_pct}% (${translate(project.return_label)})`;
     document.getElementById('projectTarget').textContent = projectMoney(project.price);
     document.getElementById('projectInvested').textContent = projectMoney(project.invested);
     document.getElementById('projectReturn').textContent = returnValue;
     document.getElementById('projectStatusValue').textContent =
-      project.status === 'completed' ? 'Funding complete' : 'Funding in progress';
+      translate(project.status === 'completed' ? 'Funding complete' : 'Funding in progress');
 
     const gallery = document.querySelector('.gallery');
     const image = projectImage(project);
@@ -310,7 +321,7 @@ function initDetailsPage() {
           <h3>${escapeHtml(update.title)}</h3>
           <p>${escapeHtml(update.details)}</p>
         </article>`).join('')
-      : '<p>No project updates have been published yet.</p>';
+      : `<p>${escapeHtml(translate('No project updates have been published yet.'))}</p>`;
 
     const similarGrid = document.getElementById('similarProjects');
     try {
@@ -321,11 +332,11 @@ function initDetailsPage() {
         .map(projectCardHTML)
         .join('');
     } catch (error) {
-      similarGrid.innerHTML = `<p role="alert">Unable to load related projects: ${escapeHtml(error.message)}</p>`;
+      similarGrid.innerHTML = `<p role="alert">${escapeHtml(translate('Unable to load related projects:'))} ${escapeHtml(error.message)}</p>`;
     }
   }).catch(error => {
     hideContent();
-    setStatus(`Unable to load this investment project: ${error.message}`);
+    setStatus(`${translate('Unable to load this investment project:')} ${error.message}`);
   });
 }
 
@@ -425,6 +436,7 @@ function bindDropdown(btnId, popId, onApply) {
 
 /* ---------- Boot ---------- */
 document.addEventListener('DOMContentLoaded', () => {
+  applyLanguage();
   initProjectsPage();
   initDetailsPage();
   initTestimonials();

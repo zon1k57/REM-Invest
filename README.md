@@ -85,3 +85,4 @@ npm run dev
 
 Open `http://127.0.0.1:5501`. Run `npm run build` to create a production build in `webpage/dist`, or `npm run preview` to preview it locally.
 The backend permits browser requests from the webpage's local origins (`127.0.0.1:5501` and `localhost:5501`) for the public project-list and project-detail endpoints.
+The website language control switches between English and Macedonian and remembers the selection across pages.
