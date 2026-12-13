@@ -330,7 +330,30 @@ export function initPropertyDetails() {
   getProperty(propertyId).then(async property => {
     status.hidden = true;
     setDetailsVisible(true);
-    document.title = `${property.title} | REM Real Estate`;
+    const seoTitle = `${property.title} | REM Real Estate`;
+    const seoDescription = (property.description || `${property.property_type} in ${property.location}. Contact REM Real Estate for price and availability.`)
+      .replace(/\s+/g, ' ')
+      .trim();
+    const metaDescription = seoDescription.length > 160
+      ? `${seoDescription.slice(0, 157).trimEnd()}...`
+      : seoDescription;
+    const setMetaContent = (selector, content) => {
+      document.querySelector(selector)?.setAttribute('content', content);
+    };
+    document.title = seoTitle;
+    setMetaContent('meta[name="description"]', metaDescription);
+    setMetaContent('meta[name="robots"]', 'index,follow');
+    setMetaContent('meta[property="og:title"]', seoTitle);
+    setMetaContent('meta[property="og:description"]', metaDescription);
+    setMetaContent('meta[name="twitter:title"]', seoTitle);
+    setMetaContent('meta[name="twitter:description"]', metaDescription);
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      const canonicalUrl = new URL(canonical.href);
+      canonicalUrl.searchParams.set('id', String(property.id));
+      canonical.href = canonicalUrl.href;
+      setMetaContent('meta[property="og:url"]', canonicalUrl.href);
+    }
     title.textContent = property.title;
     document.getElementById('detTag').textContent = translate(DEAL_LABELS[property.deal_type]);
     document.getElementById('detPrice').textContent = propertyPrice(property);
@@ -357,6 +380,10 @@ export function initPropertyDetails() {
     const mainImage = document.getElementById('gMainImg');
     const image = propertyImage(property);
     if (mainImage && image) {
+      const imageUrl = new URL(image, document.baseURI).href;
+      setMetaContent('meta[property="og:image"]', imageUrl);
+      setMetaContent('meta[property="og:image:alt"]', property.title);
+      setMetaContent('meta[name="twitter:image"]', imageUrl);
       mainImage.style.display = '';
       mainImage.src = image;
       mainImage.alt = property.title;
