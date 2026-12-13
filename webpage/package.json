@@ -1,0 +1,16 @@
+{
+  "name": "webpage",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5501",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5501"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "type": "module",
+  "devDependencies": {
+    "vite": "^8.4.2"
+  }
+}

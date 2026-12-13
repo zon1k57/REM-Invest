@@ -69,3 +69,15 @@ npm run dev
 ```
 
 Open `http://127.0.0.1:5500`. The frontend uses the same hostname on port `8000` for authenticated API requests. Run `npm run build` to create a production build in `frontend/dist`.
+
+## Run the webpage
+
+The static multi-page website is served and built with Vite:
+
+```powershell
+cd webpage
+npm install
+npm run dev
+```
+
+Open `http://127.0.0.1:5501`. Run `npm run build` to create a production build in `webpage/dist`, or `npm run preview` to preview it locally.
