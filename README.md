@@ -33,6 +33,8 @@ The API uses Argon2 password hashes and an HttpOnly, server-side session cookie.
 
 Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`. Authenticated portal endpoints provide `GET /api/portal`, `PUT /api/me/profile`, `PUT /api/me/plan`, `PUT /api/me/investment-settings`, `POST /api/projects/{project_id}/investments`, and `PUT /api/projects/{project_id}/splits`. Public investment project summaries are available through `GET /api/projects` and `GET /api/projects/{project_id}`. Admin-only endpoints provide `GET /api/admin/summary`, `PATCH /api/admin/users/{user_id}/access`, `PATCH /api/admin/users/{user_id}/capital`, and `PATCH /api/admin/plans/{plan_id}`. Registration does not grant investment capital; an admin must set simulated capital before a user can invest. The investable percentage and each project's category split are stored in the database, and account/project investment limits are checked server-side.
 
+Migration `0008` ensures the seeded projects have website property photos and adds 12 sample investment projects. Image paths are relative to the webpage root and reference `webpage/assets/img`.
+
 Create future SQL migrations from `backend` with:
 
 ```powershell
