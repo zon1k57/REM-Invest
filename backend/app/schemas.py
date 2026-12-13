@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 
 from email_validator import EmailNotValidError, validate_email
@@ -154,3 +155,33 @@ class ProjectCreate(SchemaModel):
 
 class ProjectRead(ProjectCreate):
     id: int = Field(ge=1, le=MAX_UNSIGNED_BIGINT)
+
+
+class PublicProjectUpdateRead(SchemaModel):
+    title: str = Field(min_length=1, max_length=255)
+    details: str
+    progress: int | None = Field(default=None, ge=0, le=100)
+    created_at: datetime
+
+
+class PublicProjectRead(SchemaModel):
+    id: int = Field(ge=1, le=MAX_UNSIGNED_BIGINT)
+    name: str = Field(min_length=1, max_length=255)
+    price: int = Field(ge=0, le=MAX_UNSIGNED_BIGINT)
+    invested: int = Field(ge=0, le=MAX_UNSIGNED_BIGINT)
+    location: str = Field(min_length=1, max_length=255)
+    image: str | None = Field(default=None, max_length=500)
+    category: str = Field(min_length=1, max_length=100)
+    return_pct: float | None = None
+    return_label: Literal["Target return", "Realized return"] | None = None
+    progress: int = Field(ge=0, le=100)
+    status: Literal["active", "completed"]
+    updates: list[PublicProjectUpdateRead] = Field(default_factory=list)
+
+
+class PublicProjectListRead(SchemaModel):
+    items: list[PublicProjectRead]
+    total: int = Field(ge=0)
+    page: int = Field(ge=1)
+    page_size: int = Field(ge=1, le=30)
+    categories: list[str]

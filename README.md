@@ -31,7 +31,7 @@ uv run python -m app.set_admin_password
 
 The API uses Argon2 password hashes and an HttpOnly, server-side session cookie. Set `COOKIE_SECURE=true` when serving the API over HTTPS. The browser frontend and API are currently configured for local development origins (`127.0.0.1:5500` and `localhost:5500`).
 
-Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`. Authenticated portal endpoints provide `GET /api/portal`, `PUT /api/me/profile`, `PUT /api/me/plan`, `PUT /api/me/investment-settings`, `POST /api/projects/{project_id}/investments`, and `PUT /api/projects/{project_id}/splits`. Admin-only endpoints provide `GET /api/admin/summary`, `PATCH /api/admin/users/{user_id}/access`, `PATCH /api/admin/users/{user_id}/capital`, and `PATCH /api/admin/plans/{plan_id}`. Registration does not grant investment capital; an admin must set simulated capital before a user can invest. The investable percentage and each project's category split are stored in the database, and account/project investment limits are checked server-side.
+Authentication endpoints are `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and `GET /api/auth/me`. Authenticated portal endpoints provide `GET /api/portal`, `PUT /api/me/profile`, `PUT /api/me/plan`, `PUT /api/me/investment-settings`, `POST /api/projects/{project_id}/investments`, and `PUT /api/projects/{project_id}/splits`. Public investment project summaries are available through `GET /api/projects` and `GET /api/projects/{project_id}`. Admin-only endpoints provide `GET /api/admin/summary`, `PATCH /api/admin/users/{user_id}/access`, `PATCH /api/admin/users/{user_id}/capital`, and `PATCH /api/admin/plans/{plan_id}`. Registration does not grant investment capital; an admin must set simulated capital before a user can invest. The investable percentage and each project's category split are stored in the database, and account/project investment limits are checked server-side.
 
 Create future SQL migrations from `backend` with:
 
@@ -51,6 +51,7 @@ Add later seed changes as new migrations rather than editing an already-applied 
 - `CategoryCreate` and `CategoryRead`
 - `CategoryAllocationCreate` and `CategoryAllocationRead`
 - `ProjectCreate` and `ProjectRead`
+- `PublicProjectRead` and `PublicProjectListRead`
 
 The schemas validate field types, required values, string lengths, non-negative amounts, and allocation percentages from 0 to 100. `UserCreate.password` is a `SecretStr`; password hashing must happen in the authentication/service layer. `UserRead` intentionally has no password field and contains private investor data, so use it only for the authenticated investor's own response. The allocation create schema omits `user_id`; derive that ID from the authenticated user, not from client input.
 
@@ -81,3 +82,4 @@ npm run dev
 ```
 
 Open `http://127.0.0.1:5501`. Run `npm run build` to create a production build in `webpage/dist`, or `npm run preview` to preview it locally.
+The backend permits browser requests from the webpage's local origins (`127.0.0.1:5501` and `localhost:5501`) for the public project-list and project-detail endpoints.

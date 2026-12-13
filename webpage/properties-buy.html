@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Properties for Sale — REM Real Estate | REM Real Estate</title>
-<meta name="description" content="Browse carefully selected apartments, houses, villas and commercial properties for sale across Skopje and North Macedonia.">
+<title>Investment Projects — REM Real Estate</title>
+<meta name="description" content="Explore investment project categories, funding targets, locations and progress with REM.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -46,65 +46,52 @@
 </div>
 <main>
   <section class="container page-hero">
-    <nav class="crumbs"><a href="index.html">Home</a><span class="sep">/</span><a href="properties-buy.html">Properties</a><span class="sep">/</span><span class="current">Buy</span></nav>
+    <nav class="crumbs"><a href="index.html">Home</a><span class="sep">/</span><span class="current">Investment projects</span></nav>
     <div class="top">
-      <h1>Find a Place to Call Yours.</h1>
-      <p class="ph-side">Explore carefully selected properties for sale and rent across North Macedonia.</p>
+      <h1>Explore investment projects.</h1>
+      <p class="ph-side">Review each project’s category, location, funding target and progress.</p>
     </div>
     <div style="display:flex;justify-content:flex-end;margin:18px 0 22px;">
-      <nav class="tabs"><a class="active" href="properties-buy.html">Buy</a><a href="properties-rent.html">Rent</a></nav>
+      <nav class="tabs" aria-label="Property listing type">
+        <a class="active" href="properties-buy.html" aria-current="page">Buy</a>
+        <a href="properties-rent.html">Rent</a>
+      </nav>
     </div>
-    <form class="filter-bar" onsubmit="return false;">
+    <form class="filter-bar project-filter-bar" onsubmit="return false;">
 <div class="ff" id="ddType">
-  <label>Property type</label>
-  <button class="ff-field" type="button" id="openTypeOverlay"><span id="typeVal">Any Type</span><span class="chev">▼</span></button>
+  <label>Project category</label>
+  <button class="ff-field" type="button"><span id="typeVal">All categories</span><span class="chev">▼</span></button>
   <div class="pop" id="popType">
-    <label class="opt"><input type="checkbox" value="Apartment"> Apartment</label>
-    <label class="opt"><input type="checkbox" value="House"> House</label>
-    <label class="opt"><input type="checkbox" value="Villa"> Villa</label>
-    <label class="opt"><input type="checkbox" value="Land"> Land</label>
-    <label class="opt"><input type="checkbox" value="Commercial Property"> Commercial Property</label>
     <div class="pop-actions">
-      <button class="pop-clear" type="button" onclick="document.querySelectorAll('#popType input').forEach(c=>c.checked=false);document.getElementById('typeVal').textContent='Any Type'">Clear</button>
+      <button class="pop-clear" type="button">Clear</button>
       <button class="pop-apply" type="button">Apply</button>
     </div>
   </div>
 </div>
 <div class="ff" id="ddPrice">
-  <label>Price range</label>
-  <button class="ff-field" type="button"><span id="priceVal">€0 – €6M</span><span class="chev">▼</span></button>
+  <label>Funding target</label>
+  <button class="ff-field" type="button"><span id="priceVal">Any target</span><span class="chev">▼</span></button>
   <div class="pop" id="popPrice">
-    <div class="price-opt" data-val="€0 – €100k">€0 – €100k</div>
-    <div class="price-opt" data-val="€100k – €250k">€100k – €250k</div>
-    <div class="price-opt" data-val="€250k – €500k">€250k – €500k</div>
-    <div class="price-opt" data-val="€500k – €1M">€500k – €1M</div>
-    <div class="price-opt" data-val="€1M – €6M">€1M – €6M</div>
-  </div>
-</div>
-<div class="ff" id="ddBeds">
-  <label>Bedrooms</label>
-  <button class="ff-field" type="button"><span id="bedsVal">Any beds</span><span class="chev">▼</span></button>
-  <div class="pop" id="popBeds">
-    <div class="price-opt" data-val="Any beds">Any beds</div>
-    <div class="price-opt" data-val="1+ beds">1+ beds</div>
-    <div class="price-opt" data-val="2+ beds">2+ beds</div>
-    <div class="price-opt" data-val="3+ beds">3+ beds</div>
-    <div class="price-opt" data-val="4+ beds">4+ beds</div>
+    <div class="price-opt" data-val="Any target">Any target</div>
+    <div class="price-opt" data-val="€0 – €10k">€0 – €10k</div>
+    <div class="price-opt" data-val="€10k – €25k">€10k – €25k</div>
+    <div class="price-opt" data-val="€25k – €50k">€25k – €50k</div>
+    <div class="price-opt" data-val="€50k – €100k">€50k – €100k</div>
   </div>
 </div>
 <button class="btn btn-maroon" type="submit">Search</button>
 </form>
     
 <div class="results-row">
-  <span class="count" id="resCount">Showing 1–9 of 27 listings</span>
+  <span class="count" id="resCount">Loading projects…</span>
   <div class="results-right">
     <div class="sort-wrap" id="ddSort">
       <button class="sort-btn" type="button">Sort: <b id="sortVal" style="font-weight:600;">&nbsp;Newest</b> <span class="chev" style="font-size:9px;color:var(--muted);">▼</span></button>
       <div class="pop" id="popSort" style="left:auto;right:0;">
         <div class="price-opt" data-val="Newest">Newest</div>
-        <div class="price-opt" data-val="Price — low to high">Price — low to high</div>
-        <div class="price-opt" data-val="Price — high to low">Price — high to low</div>
-        <div class="price-opt" data-val="Largest first">Largest first</div>
+        <div class="price-opt" data-val="Target — low to high">Target — low to high</div>
+        <div class="price-opt" data-val="Target — high to low">Target — high to low</div>
+        <div class="price-opt" data-val="Most funded">Most funded</div>
       </div>
     </div>
     <div class="view-toggle">
@@ -124,36 +111,15 @@
   <!-- CTA -->
   <section class="cta-band maroon" style="margin-top:84px;">
     <div class="container">
-      <span class="eyebrow on-dark no-rule">Thinking of selling?</span>
-      <h2>Thinking of selling? We present, market and close — for a 2% commission.</h2>
+      <span class="eyebrow on-dark no-rule">Investment opportunities</span>
+      <h2>Explore the available projects and their funding progress.</h2>
       <div class="cta-actions">
-        <a class="btn btn-outline-light" href="contact.html">Sell your property <span class="arr">→</span></a>
-        <a class="btn btn-outline-light" href="pricing.html">View pricing <span class="arr">→</span></a>
+        <a class="btn btn-outline-light" href="pricing.html">How investing works <span class="arr">→</span></a>
+        <a class="btn btn-outline-light" href="contact.html">Contact us <span class="arr">→</span></a>
       </div>
     </div>
   </section>
 </main>
-
-<div class="overlay-panel" id="typeOverlay" role="dialog" aria-modal="true" aria-label="Property type filter">
-  <div class="overlay-card">
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
-      <div>
-        <h3>Property type</h3>
-        <p class="oc-sub">Filter listings — the overlay opens below the "Property type" filter.</p>
-      </div>
-      <button class="pop-clear" data-close type="button" aria-label="Close">✕</button>
-    </div>
-    <label class="opt"><input type="checkbox" checked> Apartment</label>
-    <label class="opt"><input type="checkbox"> House</label>
-    <label class="opt"><input type="checkbox" checked> Villa</label>
-    <label class="opt"><input type="checkbox"> Land</label>
-    <label class="opt"><input type="checkbox"> Commercial Property</label>
-    <div class="pop-actions" style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px;">
-      <button class="pop-clear" data-close type="button">Clear</button>
-      <button class="pop-apply" data-close type="button">Apply</button>
-    </div>
-  </div>
-</div>
 
 <footer class="site-footer">
   <div class="container">

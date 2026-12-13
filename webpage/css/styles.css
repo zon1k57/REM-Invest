@@ -29,9 +29,11 @@
   --font-sans: "Montserrat", "Segoe UI", Arial, sans-serif;
   --container: 1200px;
 }
+.filter-bar.project-filter-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
 
 /* ---------- Reset / base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body {
   margin: 0;
@@ -167,6 +169,7 @@ p { margin: 0; }
 .prop-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
 .pc-media { position: relative; aspect-ratio: 4 / 2.9; overflow: hidden; }
 .pc-media img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.pc-empty-image { width: 100%; height: 100%; display: grid; place-items: center; background: var(--cream-soft); color: var(--maroon); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 .prop-card:hover .pc-media img { transform: scale(1.04); }
 .badges { position: absolute; top: 12px; left: 12px; display: flex; gap: 7px; }
 .badge {
@@ -188,6 +191,8 @@ p { margin: 0; }
 .pc-link { font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--maroon); display: inline-flex; align-items: center; gap: 7px; }
 .pc-link:hover .arr { transform: translateX(4px); }
 .pc-link .arr { transition: transform .2s ease; }
+.project-progress { height: 4px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.project-progress span { height: 100%; display: block; background: var(--maroon); }
 
 /* list view */
 .prop-list { display: none; flex-direction: column; gap: 16px; }
@@ -247,6 +252,7 @@ p { margin: 0; }
 
 .results-row { display: flex; align-items: center; justify-content: space-between; margin: 26px 0 24px; gap: 20px; }
 .results-row .count { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+#projectStatus { padding: 18px 0; color: var(--ink-soft); }
 .results-right { display: flex; align-items: center; gap: 18px; }
 .sort-wrap { position: relative; }
 .sort-btn { display: inline-flex; align-items: center; gap: 8px; background: none; border: none; font-size: 12px; color: var(--ink-soft); font-weight: 500; }
@@ -549,6 +555,8 @@ p { margin: 0; }
 /* ---------- Property details ---------- */
 .crumbs-bar { padding: 26px 0 8px; }
 .gallery { display: grid; grid-template-columns: 1.5fr 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 12px; }
+.gallery.single-image { grid-template-columns: 1fr; grid-template-rows: 360px; }
+.gallery.single-image .g-main { grid-column: 1; grid-row: 1; }
 .g-main { grid-row: 1 / span 2; position: relative; border-radius: var(--radius-lg); overflow: hidden; }
 .g-main img { width: 100%; height: 100%; object-fit: cover; }
 .g-th { position: relative; border-radius: var(--radius-lg); overflow: hidden; }
@@ -585,6 +593,9 @@ p { margin: 0; }
 .booking-card .agent-note { display: flex; gap: 10px; font-size: 11px; color: var(--muted); margin-top: 16px; align-items: flex-start; }
 .similar { margin-top: 90px; }
 .similar h2 { font-size: clamp(26px, 3vw, 36px); margin-bottom: 34px; }
+.project-update { padding: 14px 0; border-top: 1px solid rgba(53,30,28,.1); }
+.project-update h3 { font-size: 20px; margin-bottom: 6px; }
+.project-update p { margin: 0; }
 
 /* ---------- Contact page ---------- */
 .contact-hero { text-align: center; padding: 64px 0 10px; }
@@ -646,6 +657,7 @@ p { margin: 0; }
   .team-grid { grid-template-columns: repeat(2, 1fr); }
   .price-tables { grid-template-columns: 1fr; }
   .filter-bar { grid-template-columns: 1fr 1fr; }
+  .filter-bar.project-filter-bar { grid-template-columns: 1fr 1fr; }
   .filter-bar .btn { grid-column: 1 / -1; }
   .gallery { grid-template-columns: 1fr 1fr; grid-template-rows: 260px 150px 150px; }
   .g-main { grid-column: 1 / -1; grid-row: 1; }
@@ -666,6 +678,7 @@ p { margin: 0; }
   .team-grid { grid-template-columns: 1fr 1fr; }
   .f-row { grid-template-columns: 1fr; }
   .filter-bar { grid-template-columns: 1fr; }
+  .filter-bar.project-filter-bar { grid-template-columns: 1fr; }
   .why-cards { grid-template-columns: 1fr; }
   .footer-main { grid-template-columns: 1fr; gap: 34px; }
   .footer-bottom { flex-direction: column; }

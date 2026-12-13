@@ -1,6 +1,7 @@
 /* ============================================================
    REM Real Estate — shared interactions
    ============================================================ */
+import { getProject, getProjects } from './api.js';
 
 /* ---------- Header ---------- */
 const header = document.querySelector('.site-header');
@@ -28,16 +29,6 @@ const io = new IntersectionObserver(entries => {
 }, { threshold: 0.12 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-/* ---------- Data: listings (placeholder content, as in the design) ---------- */
-const LOCS = ['Central Skopje', 'Karpoš IV', 'Aerodrom', 'Novo Lisiče', 'Kisela Voda', 'Centar', 'Butel', 'Gazi Baba', 'Karpoš III'];
-const TYPES = ['Apartment', 'House', 'Villa', 'Apartment', 'Commercial', 'Land', 'Apartment', 'House', 'Apartment'];
-const META = [
-  [3, 2, 145], [4, 2, 210], [2, 1, 86], [5, 3, 218], [2, 2, 96],
-  [3, 1, 132], [4, 3, 250], [1, 1, 64], [2, 1, 85]
-];
-const PRICES = ['€ 000.000', '€ 000.000', '€ 000.000', '€ 000.000', '€ 000.000', '€ 000.000', '€ 000.000', '€ 000.000', '€ 000.000'];
-const IMG = n => `assets/img/prop-${(n % 9) + 1}.jpg`;
-
 const ICONS = {
   pin: '<svg viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
   bed: '<svg viewBox="0 0 24 24"><path d="M3 7v11h2v-2h14v2h2v-8a3 3 0 0 0-3-3h-6v5H5V7H3zm4 1.5A1.75 1.75 0 1 1 5.25 10.25 1.75 1.75 0 0 1 7 8.5z"/></svg>',
@@ -47,275 +38,295 @@ const ICONS = {
   check: '<svg viewBox="0 0 24 24"><path d="M9 16.2l-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.4-1.4z"/></svg>'
 };
 
-function propCardHTML(l) {
-  const m = l.meta;
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
+function projectMoney(amount) {
+  return new Intl.NumberFormat('en-IE', {
+    style: 'currency', currency: 'EUR', maximumFractionDigits: 0
+  }).format(amount);
+}
+
+function projectCategoryName(category) {
+  return String(category || '')
+    .replace(/^cat_/, '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, char => char.toUpperCase());
+}
+
+function projectImage(project) {
+  const image = String(project.image || '');
+  if (!image || (/^[a-z][a-z\d+.-]*:/i.test(image) && !/^https?:\/\//i.test(image))) return '';
+  return image;
+}
+
+function projectCardHTML(project) {
+  const image = projectImage(project);
+  const media = image
+    ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(project.name)}" loading="lazy">`
+    : `<div class="pc-empty-image">${escapeHtml(projectCategoryName(project.category))}</div>`;
+  const returnText = project.return_pct === null
+    ? '' : `<span>${escapeHtml(project.return_label)}: ${escapeHtml(project.return_pct)}%</span>`;
   return `
   <article class="prop-card reveal in">
     <div class="pc-media">
-      <img src="${l.img}" alt="${l.title}" loading="lazy">
-      <div class="badges">
-        <span class="badge badge-solid">${l.deal}</span>
-        <span class="badge badge-ghost">Sample</span>
-      </div>
+      ${media}
+      <div class="badges"><span class="badge badge-solid">${escapeHtml(projectCategoryName(project.category))}</span></div>
     </div>
     <div class="pc-body">
-      <span class="pc-loc">${ICONS.pin}${l.loc}</span>
-      <h3 class="pc-title">${l.title}</h3>
+      <span class="pc-loc">${ICONS.pin}${escapeHtml(project.location)}</span>
+      <h3 class="pc-title">${escapeHtml(project.name)}</h3>
       <div class="pc-meta">
-        <span>${ICONS.bed}${m[0]} Beds</span>
-        <span>${ICONS.bath}${m[1]} Bath</span>
-        <span>${ICONS.area}${m[2]} m²</span>
-        <span>${ICONS.car}${l.type}</span>
+        <span>Target: ${escapeHtml(projectMoney(project.price))}</span>
+        <span>Funded: ${escapeHtml(projectMoney(project.invested))}</span>
+        ${returnText}
+      </div>
+      <div class="project-progress" aria-label="Funding progress ${project.progress}%">
+        <span style="width:${project.progress}%"></span>
       </div>
       <div class="pc-foot">
-        <span class="pc-price">${l.price}</span>
-        <a class="pc-link" href="property-details.html">View property <span class="arr">→</span></a>
+        <span class="pc-price">${escapeHtml(project.progress)}% funded</span>
+        <a class="pc-link" href="property-details.html?id=${encodeURIComponent(project.id)}">View project <span class="arr">→</span></a>
       </div>
     </div>
   </article>`;
 }
 
-function propRowHTML(l) {
-  const m = l.meta;
+function projectRowHTML(project) {
+  const image = projectImage(project);
+  const media = image
+    ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(project.name)}" loading="lazy">`
+    : `<div class="pc-empty-image">${escapeHtml(projectCategoryName(project.category))}</div>`;
   return `
   <article class="pl-row">
     <div class="pl-media">
-      <img src="${l.img}" alt="${l.title}" loading="lazy">
-      <div class="badges"><span class="badge badge-solid">${l.deal}</span></div>
+      ${media}
+      <div class="badges"><span class="badge badge-solid">${escapeHtml(projectCategoryName(project.category))}</span></div>
     </div>
     <div class="pl-info">
-      <span class="pc-loc">${ICONS.pin}${l.loc} · ${l.deal}</span>
-      <h3 class="pc-title">${l.title}</h3>
+      <span class="pc-loc">${ICONS.pin}${escapeHtml(project.location)}</span>
+      <h3 class="pc-title">${escapeHtml(project.name)}</h3>
       <div class="pc-meta">
-        <span>${ICONS.bed}${m[0]} Beds</span>
-        <span>${ICONS.bath}${m[1]} Bath</span>
-        <span>${ICONS.area}${m[2]} m²</span>
-        <span>${ICONS.car}${l.type}</span>
+        <span>Target: ${escapeHtml(projectMoney(project.price))}</span>
+        <span>Funded: ${escapeHtml(projectMoney(project.invested))}</span>
+        <span>${escapeHtml(project.progress)}% funded</span>
       </div>
     </div>
     <div class="pl-foot">
-      <span class="pc-price">${l.price}</span>
-      <a class="pc-link" href="property-details.html">View property <span class="arr">→</span></a>
+      <span class="pc-price">${project.return_pct === null ? '—' : `${escapeHtml(project.return_pct)}% return`}</span>
+      <a class="pc-link" href="property-details.html?id=${encodeURIComponent(project.id)}">View project <span class="arr">→</span></a>
     </div>
   </article>`;
 }
 
-function makeListings(count, deal, priceFmt, offset = 0) {
-  const out = [];
-  for (let i = 0; i < count; i++) {
-    const n = i + offset;
-    out.push({
-      id: n + 1,
-      title: `Sample listing ${n + 1} — ${TYPES[n % TYPES.length].toLowerCase()} title`,
-      loc: LOCS[n % LOCS.length],
-      type: TYPES[n % TYPES.length],
-      meta: META[n % META.length],
-      price: priceFmt,
-      deal,
-      img: IMG(n)
-    });
-  }
-  return out;
+function renderProjectResults(grid, list, pageBtns, count, result, onPage) {
+  grid.innerHTML = result.items.length
+    ? result.items.map(projectCardHTML).join('')
+    : '<p>No investment projects match these filters.</p>';
+  list.innerHTML = result.items.map(projectRowHTML).join('');
+  const first = result.total ? (result.page - 1) * result.page_size + 1 : 0;
+  const last = Math.min(result.page * result.page_size, result.total);
+  count.textContent = `Showing ${first}–${last} of ${result.total} projects`;
+  pageBtns.innerHTML = '';
+  const totalPages = Math.ceil(result.total / result.page_size);
+  if (totalPages <= 1) return;
+
+  const addButton = (label, page, active = false, disabled = false) => {
+    const button = document.createElement('button');
+    button.className = `page-btn${active ? ' active' : ''}`;
+    button.textContent = label;
+    button.disabled = disabled;
+    button.addEventListener('click', () => onPage(page));
+    pageBtns.appendChild(button);
+  };
+  addButton('←', result.page - 1, false, result.page === 1);
+  for (let page = 1; page <= totalPages; page++) addButton(String(page), page, page === result.page);
+  addButton('→', result.page + 1, false, result.page === totalPages);
 }
 
-/* ---------- Buy page ---------- */
-function initBuyPage() {
+function initProjectsPage() {
   const grid = document.getElementById('propGrid');
-  const pageBtns = document.getElementById('pageBtns');
-  if (!grid || !pageBtns) return;
-
-  const ALL = makeListings(27, 'For Sale', '€ 000.000');
-  const PER = 9;
-  let page = 1;
-  let viewList = false;
-
-  function render() {
-    const start = (page - 1) * PER;
-    const slice = ALL.slice(start, start + PER);
-    grid.innerHTML = slice.map(propCardHTML).join('');
-    list.innerHTML = slice.map(propRowHTML).join('');
-    document.getElementById('resCount').textContent =
-      `Showing ${start + 1}–${start + slice.length} of ${ALL.length} listings`;
-    const pagesEl = document.getElementById('pageBtns');
-    const totalPages = Math.ceil(ALL.length / PER);
-    pagesEl.innerHTML = '';
-    const prev = document.createElement('button');
-    prev.className = 'page-btn'; prev.innerHTML = '←'; prev.disabled = page === 1;
-    prev.onclick = () => { page--; render(); window.scrollTo({ top: 380, behavior: 'smooth' }); };
-    pagesEl.appendChild(prev);
-    for (let p = 1; p <= totalPages; p++) {
-      const b = document.createElement('button');
-      b.className = 'page-btn' + (p === page ? ' active' : '');
-      b.textContent = p;
-      b.onclick = () => { page = p; render(); window.scrollTo({ top: 380, behavior: 'smooth' }); };
-      pagesEl.appendChild(b);
-    }
-    const next = document.createElement('button');
-    next.className = 'page-btn'; next.innerHTML = '→'; next.disabled = page === totalPages;
-    next.onclick = () => { page++; render(); window.scrollTo({ top: 380, behavior: 'smooth' }); };
-    pagesEl.appendChild(next);
-  }
-
-  /* view toggle */
-  document.querySelectorAll('.vt-btn').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.vt-btn').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    viewList = b.dataset.view === 'list';
-    document.getElementById('resultsWrap').classList.toggle('view-mode-list', viewList);
-  }));
-
-  /* dropdowns */
-  bindDropdown('ddType', 'popType', v => { document.getElementById('typeVal').textContent = v || 'Any Type'; });
-  bindDropdown('ddPrice', 'popPrice', v => { document.getElementById('priceVal').textContent = v || '€0 – €6M'; });
-  bindDropdown('ddBeds', 'popBeds', v => { document.getElementById('bedsVal').textContent = v || 'Any beds'; });
-  bindDropdown('ddSort', 'popSort', v => { document.getElementById('sortVal').textContent = v || 'Newest'; });
-
-  /* property type overlay (mirrors the Figma prototype overlay) */
-  const overlay = document.getElementById('typeOverlay');
-  if (overlay) {
-    document.getElementById('openTypeOverlay').addEventListener('click', e => {
-      e.preventDefault(); overlay.classList.add('open');
-    });
-    overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
-    overlay.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => overlay.classList.remove('open')));
-  }
-
-  render();
-}
-
-/* ---------- Rent page ---------- */
-function initRentPage() {
-  const rentToggle = document.getElementById('rentToggle');
-  if (!rentToggle) return;
-  const grid = document.getElementById('propGrid');
+  if (!grid) return;
   const list = document.getElementById('propList');
-  const RENTALS = {
-    long: {
-      badge: 'For Rent',
-      price: '€ 000 / month',
-      eyebrow: 'Own a property?',
-      cta: 'Own a property? REM finds tenants and manages it — from €59 / month.',
-      items: makeListings(9, 'For Rent', '€ 000 / month')
-    },
-    short: {
-      badge: 'Short Stay',
-      price: '€ 000 / night',
-      eyebrow: 'Own an apartment?',
-      cta: 'Own an apartment? REM runs it as a short-term rental on a 70/30 profit share.',
-      items: makeListings(9, 'Short Stay', '€ 000 / night', 9)
-    }
-  };
-  let mode = 'long';
-  function render() {
-    const d = RENTALS[mode];
-    grid.innerHTML = d.items.map(propCardHTML).join('');
-    list.innerHTML = d.items.map(propRowHTML).join('');
-    document.getElementById('resCount').textContent = `Showing ${d.items.length} of ${d.items.length} listings`;
-    document.getElementById('rentCtaText').textContent = d.cta;
-    document.getElementById('rentCtaEyebrow').textContent = d.eyebrow;
+  const pageBtns = document.getElementById('pageBtns');
+  const count = document.getElementById('resCount');
+  const form = document.querySelector('.filter-bar');
+  const categoryPop = document.getElementById('popType');
+  const state = { category: '', minPrice: undefined, maxPrice: undefined, sort: 'newest' };
+  let page = 1;
+  let requestNumber = 0;
+
+  function setCategories(categories) {
+    const checkedCategory = state.category;
+    categoryPop.querySelectorAll('.opt').forEach(option => option.remove());
+    categories.forEach(category => {
+      const label = document.createElement('label');
+      label.className = 'opt';
+      label.innerHTML = `<input type="checkbox" value="${escapeHtml(category)}"${category === checkedCategory ? ' checked' : ''}> ${escapeHtml(projectCategoryName(category))}`;
+      categoryPop.insertBefore(label, categoryPop.querySelector('.pop-actions'));
+    });
+    document.getElementById('typeVal').textContent = state.category || 'All categories';
+    categoryPop.querySelectorAll('input').forEach(input => input.addEventListener('change', () => {
+      if (input.checked) categoryPop.querySelectorAll('input').forEach(other => {
+        if (other !== input) other.checked = false;
+      });
+    }));
   }
-  document.querySelectorAll('#rentToggle button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('#rentToggle button').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    mode = b.dataset.mode;
-    render();
+
+  async function load() {
+    const currentRequest = ++requestNumber;
+    count.textContent = 'Loading projects…';
+    try {
+      const result = await getProjects({
+        category: state.category || undefined,
+        min_price: state.minPrice,
+        max_price: state.maxPrice,
+        sort: state.sort,
+        page,
+        page_size: 9
+      });
+      if (currentRequest !== requestNumber) return;
+      setCategories(result.categories);
+      renderProjectResults(grid, list, pageBtns, count, result, nextPage => {
+        page = nextPage;
+        load();
+        window.scrollTo({ top: 380, behavior: 'smooth' });
+      });
+    } catch (error) {
+      if (currentRequest !== requestNumber) return;
+      grid.innerHTML = `<p role="alert">Unable to load investment projects: ${escapeHtml(error.message)}</p>`;
+      list.innerHTML = '';
+      pageBtns.innerHTML = '';
+      count.textContent = 'Projects unavailable';
+    }
+  }
+
+  bindDropdown('ddType', 'popType', value => {
+    state.category = value || '';
+    document.getElementById('typeVal').textContent = value || 'All categories';
+  });
+  bindDropdown('ddPrice', 'popPrice', value => {
+    const parse = text => {
+      const normalized = text.trim().replace(/[€,\s]/g, '').toLowerCase();
+      const multiplier = normalized.endsWith('m') ? 1000000 : normalized.endsWith('k') ? 1000 : 1;
+      return Number.parseFloat(normalized.replace(/[km]$/, '')) * multiplier;
+    };
+    if (value && value !== 'Any target') {
+      [state.minPrice, state.maxPrice] = value.split('–').map(parse);
+    } else {
+      state.minPrice = undefined;
+      state.maxPrice = undefined;
+    }
+    document.getElementById('priceVal').textContent = value && value !== 'Any target' ? value : 'Any target';
+  });
+  bindDropdown('ddSort', 'popSort', value => {
+    state.sort = ({
+      'Target — low to high': 'price_asc',
+      'Target — high to low': 'price_desc',
+      'Most funded': 'invested_desc'
+    })[value] || 'newest';
+    document.getElementById('sortVal').textContent = value || 'Newest';
+    page = 1;
+    load();
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    page = 1;
+    load();
+  });
+  categoryPop.querySelector('.pop-clear').addEventListener('click', () => {
+    state.category = '';
+    categoryPop.querySelectorAll('input').forEach(input => { input.checked = false; });
+    document.getElementById('typeVal').textContent = 'All categories';
+  });
+  document.querySelectorAll('.vt-btn').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('.vt-btn').forEach(item => item.classList.remove('active'));
+    button.classList.add('active');
+    document.getElementById('resultsWrap').classList.toggle('view-mode-list', button.dataset.view === 'list');
   }));
-  document.querySelectorAll('.vt-btn').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.vt-btn').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    document.getElementById('resultsWrap').classList.toggle('view-mode-list', b.dataset.view === 'list');
-  }));
-  bindDropdown('ddType', 'popType', v => { document.getElementById('typeVal').textContent = v || 'Any Type'; });
-  bindDropdown('ddPrice', 'popPrice', v => { document.getElementById('priceVal').textContent = v || 'Any price'; });
-  bindDropdown('ddBeds', 'popBeds', v => { document.getElementById('bedsVal').textContent = v || 'Any beds'; });
-  render();
+  load();
 }
 
-/* ---------- Details page ---------- */
 function initDetailsPage() {
-  const modeSel = document.getElementById('dealToggle');
-  if (!modeSel) return;
-
-  const DATA = {
-    sale: {
-      title: 'Sample listing — two-bedroom apartment title',
-      tag: 'Sale',
-      price: '€ 000.000',
-      meta: [['1', 'Bedrooms'], ['1', 'Bathrooms'], ['85 m²', 'Size'], ['Date on request', 'Available from']],
-      lease: [['Freehold', 'Ownership'], ['By appointment', 'Viewing']],
-      formTitle: 'Interested in this home?',
-      formSub: 'Send an inquiry and a REM agent will confirm availability and arrange a viewing.',
-      dateLabel: 'Preferred viewing date',
-      carRow: false,
-      similar: 'Similar listings for sale'
-    },
-    rent: {
-      title: 'Sample listing — two-bedroom apartment title',
-      tag: 'Long-term rental',
-      price: '€ 000 / month',
-      meta: [['1', 'Bedrooms'], ['1', 'Bathrooms'], ['85 m²', 'Size'], ['Date on request', 'Available from']],
-      lease: [['12 months', 'Minimum lease'], ['By appointment', 'Viewing']],
-      formTitle: 'Interested in this home?',
-      formSub: 'Send an inquiry and a REM agent will confirm availability and arrange a viewing.',
-      dateLabel: 'Preferred move-in date',
-      carRow: true,
-      similar: 'Similar rentals'
-    }
+  const title = document.getElementById('detTitle');
+  if (!title) return;
+  const projectId = new URLSearchParams(location.search).get('id');
+  const statusEl = document.getElementById('projectStatus');
+  const content = document.querySelectorAll('.gallery, .det-head, .det-meta, .det-body, .similar');
+  const setStatus = message => {
+    statusEl.hidden = false;
+    statusEl.textContent = message;
   };
-
-  let mode = new URLSearchParams(location.search).get('type') === 'sale' ? 'sale' : 'rent';
-
-  function render() {
-    const d = DATA[mode];
-    document.getElementById('detTitle').textContent = d.title;
-    document.getElementById('detTag').textContent = d.tag;
-    document.getElementById('detPrice').textContent = d.price;
-    const metaEl = document.getElementById('detMeta');
-    metaEl.innerHTML = d.meta.map(m => `
-      <div class="dm-cell"><div class="dm-l">${m[1]}</div><div class="dm-v">${m[0]}</div></div>`).join('');
-    document.getElementById('leaseRow').innerHTML = d.lease.map(l => `
-      <div class="lease-cell"><div class="l-l">${l[1]}</div><div class="l-v">${l[0]}</div></div>`).join('');
-    document.getElementById('formTitle').textContent = d.formTitle;
-    document.getElementById('formSub').textContent = d.formSub;
-    document.getElementById('dateLabel').textContent = d.dateLabel;
-    document.getElementById('carRow').style.display = d.carRow ? 'flex' : 'none';
-    document.getElementById('similarTitle').textContent = d.similar;
-    document.querySelectorAll('#dealToggle button').forEach(b =>
-      b.classList.toggle('active', b.dataset.mode === mode));
-    document.title = `Property Details — ${d.tag} | REM Real Estate`;
-    /* sync similar-card badges, prices and breadcrumb with the active deal mode */
-    const badge = mode === 'sale' ? 'For Sale' : 'Long-Term';
-    const simPrice = mode === 'sale' ? '€ 000.000' : '€ 000 / month';
-    for (let i = 1; i <= 3; i++) {
-      const sb = document.getElementById('simBadge' + i);
-      const sp = document.getElementById('simPrice' + i);
-      if (sb) sb.textContent = badge;
-      if (sp) sp.textContent = simPrice;
-    }
-    const crumb = document.getElementById('crumbDeal');
-    if (crumb) crumb.textContent = mode === 'sale' ? 'Sale' : 'Long-term rental';
+  const hideContent = () => content.forEach(element => { element.hidden = true; });
+  if (!projectId) {
+    hideContent();
+    setStatus('This project link is missing its ID. Browse the investment projects and select one.');
+    return;
   }
 
-  document.querySelectorAll('#dealToggle button').forEach(b => b.addEventListener('click', () => {
-    mode = b.dataset.mode; render();
-  }));
+  hideContent();
+  setStatus('Loading investment project…');
+  getProject(projectId).then(async project => {
+    statusEl.hidden = true;
+    content.forEach(element => { element.hidden = false; });
+    document.title = `${project.name} — Investment Project | REM Real Estate`;
+    title.textContent = project.name;
+    document.getElementById('detTag').textContent = projectCategoryName(project.category);
+    document.getElementById('detPrice').textContent = projectMoney(project.price);
+    document.getElementById('crumbDeal').textContent = projectCategoryName(project.category);
+    document.getElementById('projectSummary').textContent =
+      `${project.location} · ${project.progress}% funded · ${project.status === 'completed' ? 'Funding complete' : 'Funding in progress'}.`;
+    document.getElementById('detMeta').innerHTML = [
+      [project.location, 'Location'],
+      [projectCategoryName(project.category), 'Category'],
+      [projectMoney(project.invested), 'Amount funded'],
+      [`${project.progress}%`, 'Funding progress']
+    ].map(([value, label]) => `
+      <div class="dm-cell"><div class="dm-l">${escapeHtml(label)}</div><div class="dm-v">${escapeHtml(value)}</div></div>`).join('');
+    const returnValue = project.return_pct === null
+      ? 'Not available' : `${project.return_pct}% (${project.return_label})`;
+    document.getElementById('projectTarget').textContent = projectMoney(project.price);
+    document.getElementById('projectInvested').textContent = projectMoney(project.invested);
+    document.getElementById('projectReturn').textContent = returnValue;
+    document.getElementById('projectStatusValue').textContent =
+      project.status === 'completed' ? 'Funding complete' : 'Funding in progress';
 
-  /* gallery thumbs */
-  document.querySelectorAll('.g-th img').forEach(t => t.addEventListener('click', () => {
-    const main = document.getElementById('gMainImg');
-    main.src = t.src;
-    document.querySelectorAll('.g-th').forEach(g => g.classList.remove('active'));
-    t.closest('.g-th').classList.add('active');
-  }));
+    const gallery = document.querySelector('.gallery');
+    const image = projectImage(project);
+    if (image) {
+      gallery.classList.add('single-image');
+      gallery.innerHTML = `<div class="g-main"><img src="${escapeHtml(image)}" alt="${escapeHtml(project.name)}"></div>`;
+    } else {
+      gallery.hidden = true;
+    }
 
-  /* car toggle */
-  const car = document.getElementById('carToggle');
-  if (car) car.addEventListener('change', () => {
-    document.getElementById('carFields').classList.toggle('show', car.checked);
+    const updates = document.getElementById('projectUpdates');
+    updates.innerHTML = project.updates.length
+      ? project.updates.map(update => `
+        <article class="project-update">
+          <h3>${escapeHtml(update.title)}</h3>
+          <p>${escapeHtml(update.details)}</p>
+        </article>`).join('')
+      : '<p>No project updates have been published yet.</p>';
+
+    const similarGrid = document.getElementById('similarProjects');
+    try {
+      const similar = await getProjects({ page_size: 9 });
+      similarGrid.innerHTML = similar.items
+        .filter(item => item.id !== project.id)
+        .slice(0, 3)
+        .map(projectCardHTML)
+        .join('');
+    } catch (error) {
+      similarGrid.innerHTML = `<p role="alert">Unable to load related projects: ${escapeHtml(error.message)}</p>`;
+    }
+  }).catch(error => {
+    hideContent();
+    setStatus(`Unable to load this investment project: ${error.message}`);
   });
-
-  render();
-  initInquiryForm('bookingForm');
 }
 
 /* ---------- Forms ---------- */
@@ -389,7 +400,8 @@ function bindDropdown(btnId, popId, onApply) {
   const btn = document.getElementById(btnId);
   const pop = document.getElementById(popId);
   if (!btn || !pop) return;
-  btn.addEventListener('click', e => {
+  const trigger = btn.querySelector('.ff-field, .sort-btn') || btn;
+  trigger.addEventListener('click', e => {
     e.stopPropagation();
     document.querySelectorAll('.pop.open').forEach(p => { if (p !== pop) p.classList.remove('open'); });
     pop.classList.toggle('open');
@@ -413,8 +425,7 @@ function bindDropdown(btnId, popId, onApply) {
 
 /* ---------- Boot ---------- */
 document.addEventListener('DOMContentLoaded', () => {
-  initBuyPage();
-  initRentPage();
+  initProjectsPage();
   initDetailsPage();
   initTestimonials();
   initInquiryForm('homeInquiry', 'homeInquirySuccess');
