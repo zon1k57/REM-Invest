@@ -6,8 +6,8 @@
 <title>Pricing — REM Real Estate | REM Real Estate</title>
 <meta name="description" content="Transparent pricing for long-term management, short-term rentals, sales, cleaning packages and per-project quotes.">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="css/styles.css?v=2.0">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23301E18'/%3E%3Ctext x='16' y='21.5' font-family='Montserrat,Arial' font-weight='300' font-size='15' letter-spacing='1' fill='%23F1EEE2' text-anchor='middle'%3EREM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css?v=5.2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23351E1C'/%3E%3Ctext x='16' y='21.5' font-family='Montserrat,Arial' font-weight='300' font-size='15' letter-spacing='1' fill='%23F5F4ED' text-anchor='middle'%3EREM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 
@@ -19,7 +19,7 @@
   <span class="divider"></span>
   <span class="tagline">Real Estate<br>Management</span>
 </a>
-    <nav class="main-nav"><a href="properties-buy.html">Properties</a><a href="services.html">Services</a><a href="about.html">About Us</a><a href="pricing.html" class="active">Pricing</a></nav>
+    <nav class="main-nav"><a href="properties-buy.html">Properties</a><a href="services.html">Services</a><a href="about-us.html">About Us</a><a href="pricing.html" class="active">Pricing</a></nav>
     <div class="header-actions">
       <div class="lang-wrap" id="langWrap">
         <button class="lang-select" type="button" aria-label="Language" aria-haspopup="true" aria-expanded="false">
@@ -44,7 +44,7 @@
     <nav class="mm-nav">
       <a href="properties-buy.html">Properties</a>
       <a href="services.html">Services</a>
-      <a href="about.html">About Us</a>
+      <a href="about-us.html">About Us</a>
       <a href="pricing.html">Pricing</a>
       <a href="contact.html">Contact</a>
     </nav>
@@ -61,211 +61,194 @@
     </div>
   </div>
 </div>
-<main>
-  <section class="container page-hero">
-    <nav class="crumbs"><a href="index.html">Home</a><span class="sep">/</span><span class="current">Pricing</span></nav>
+<main class="pricing-page">
+  <section class="container page-hero pricing-hero">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a class="crumb-back" href="index.html"><span aria-hidden="true">‹</span> Back</a>
+      <span class="crumb-divider" aria-hidden="true"></span>
+      <a href="index.html">Home</a><span class="sep">/</span><span class="current">Pricing</span>
+    </nav>
     <div class="top">
-      <h1>Choose the Pricing Package Plan<br>Tailored to Your Real Estate Needs.</h1>
-      <p class="ph-side">Transparent tiers for management, rentals and sales — plus per-project quotes for furnishing, rendering and cars.</p>
+      <h1>Transparent Pricing. Complete Peace<br>of Mind.</h1>
+      <p class="ph-side">Every property is different. REM offers transparent pricing for selected services and tailored solutions for more complex requirements.</p>
     </div>
   </section>
 
-  <section class="section-tight">
-    <div class="container">
-      <div class="plans-grid">
-<div class="plan reveal">
-  <div class="pl-tag">01 — Long-term management</div>
-  <h3 class="pl-name">Property Care</h3>
-  <div class="pl-price">€59 <small>/ month</small></div>
-  <p class="pl-for">For owners renting out a furnished apartment long-term.</p>
-  <ul>
-    <li>Tenant communication</li>
-    <li>Maintenance coordination</li>
-    <li>Utility bills, rent collection and payments</li>
-    <li>Regular owner updates</li>
-    <li>Day-to-day management</li>
-  </ul>
-  <a class="btn btn-outline btn-sm" href="contact.html">Inquire about this plan <span class="arr">→</span></a>
-</div>
-<div class="plan featured reveal">
-  <div class="pl-tag">02 — Short-term management</div>
-  <h3 class="pl-name">Short-Term Partner</h3>
-  <div class="pl-price">70/30 <small>profit share</small></div>
-  <p class="pl-for">For owners who want their apartment run as a fully managed short-term rental.</p>
-  <ul>
-    <li>Regular inspections</li>
-    <li>Damage reporting and emergency support</li>
-    <li>Cleaning and maintenance coordination</li>
-    <li>Utility checks</li>
-    <li>Owner updates after each inspection</li>
-  </ul>
-  <a class="btn btn-outline-light btn-sm" href="contact.html">Book this plan <span class="arr">→</span></a>
-</div>
-<div class="plan reveal">
-  <div class="pl-tag">03 — Property sales</div>
-  <h3 class="pl-name">Sales &amp; Listing</h3>
-  <div class="pl-price">2% <small>commission</small></div>
-  <p class="pl-for">We present, market and close — for a 2% commission on the sale.</p>
-  <ul>
-    <li>Pricing guidance</li>
-    <li>Listing preparation and marketing</li>
-    <li>Market updates</li>
-    <li>Buyer coordination through to closing</li>
-  </ul>
-  <a class="btn btn-outline btn-sm" href="contact.html">Inquire about this plan <span class="arr">→</span></a>
-</div>
-</div>
-    </div>
-  </section>
+  <div class="container">
+    <nav class="pricing-tabs" aria-label="Pricing categories">
+      <button class="pricing-tab active" type="button" data-pricing-tab="management">Management &amp; Sales</button>
+      <button class="pricing-tab" type="button" data-pricing-tab="cleaning">Cleaning Packages</button>
+      <button class="pricing-tab" type="button" data-pricing-tab="faq">FAQ</button>
+    </nav>
+  </div>
 
-  <section class="section-tight" style="padding-top:0;">
-    <div class="container">
-      <div class="plans-grid">
-<div class="plan reveal">
-  <div class="pl-tag">04 — 3D rendering &amp; furniture</div>
-  <h3 class="pl-name">On request</h3>
-  <p class="pl-for" style="margin-top:14px;">Priced per project. Ask REM for a quote for your space.</p>
-  <ul>
-    <li>Photorealistic interior renders</li>
-    <li>Layout and material options</li>
-    <li>Hand-off to furnishing &amp; renovation</li>
-  </ul>
-  <a class="btn btn-outline btn-sm" href="contact.html">Request a quote <span class="arr">→</span></a>
-</div>
-<div class="plan reveal">
-  <div class="pl-tag">05 — Rent a car</div>
-  <h3 class="pl-name">Custom</h3>
-  <p class="pl-for" style="margin-top:14px;">Depends on rental duration and vehicle selection. Daily or weekly terms.</p>
-  <ul>
-    <li>Doorstep delivery and return of the vehicle</li>
-    <li>Daily or weekly terms</li>
-    <li>Vehicle selection on request</li>
-  </ul>
-  <a class="btn btn-outline btn-sm" href="contact.html">Request a quote <span class="arr">→</span></a>
-</div>
-<div class="plan reveal">
-  <div class="pl-tag">06 — Cleaning services</div>
-  <h3 class="pl-name">from €100</h3>
-  <p class="pl-for" style="margin-top:14px;">Four subscription packages, plus one-off, deep and individual cleaning.</p>
-  <ul>
-    <li>Essential, Comfort, Business-Family, Premium Lux tiers</li>
-    <li>One-off and deep cleaning</li>
-    <li>Post-renovation cleaning</li>
-    <li>Ironing and window cleaning</li>
-  </ul>
-  <a class="btn btn-outline btn-sm" href="#cleaning">See cleaning packages <span class="arr">→</span></a>
-</div>
-</div>
-    </div>
-  </section>
-
-  <!-- CLEANING -->
-  <section class="section band-olive" id="cleaning">
-    <div class="container">
-      <div class="section-head">
-        <div class="reveal">
-          <span class="eyebrow">Cleaning services</span>
-          <h2 class="h-1" style="margin-top:14px;">Cleaning packages, scheduled and managed by REM.</h2>
+  <section class="container pricing-panel active" data-pricing-panel="management">
+    <div class="pricing-grid">
+      <article class="pricing-card featured reveal">
+        <div class="pricing-card-top">
+          <div class="pc-tag">01 — Short-term rental<br>management</div>
+          <div class="pc-price">70/30 <small>profit share</small></div>
+          <p class="pc-desc">You keep 70% of every booking. REM manages the complete rental process.</p>
         </div>
-        <div class="reveal">
-          <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;font-size:12.5px;color:var(--ink-soft);">
-            <li>Monthly subscriptions: four tiers from Comfort</li>
-            <li>Paid monthly, no contract</li>
-            <li>All supplies, products and costs</li>
-            <li>Client provides vacuum, bucket and mop</li>
-          </ul>
+        <ul>
+          <li>Listings &amp; multi-platform distribution</li>
+          <li>Bookings and guest communication</li>
+          <li>Guest issues and damage assessment</li>
+          <li>Check-in, check-out and turnovers</li>
+          <li>Guest issues and damage assessment</li>
+          <li>Performance reporting</li>
+        </ul>
+        <a class="btn btn-outline-light btn-sm" href="contact.html">Inquire about this plan <span class="arr">→</span></a>
+      </article>
+
+      <article class="pricing-card reveal">
+        <div class="pricing-card-top">
+          <div class="pc-tag">02 — Long-term rental<br>management</div>
+          <div class="pc-price">€50 <small>/ month · 3.075 MKD</small></div>
+          <p class="pc-desc">Complete management of your long-term rental and tenant relationship.</p>
+        </div>
+        <ul>
+          <li>Tenant communication</li>
+          <li>Maintenance coordination</li>
+          <li>Utility bills, rent collection and payments</li>
+          <li>Regular owner updates</li>
+          <li>Day-to-day management</li>
+        </ul>
+        <a class="btn btn-outline btn-sm" href="contact.html">Inquire about this plan <span class="arr">→</span></a>
+      </article>
+
+      <article class="pricing-card reveal">
+        <div class="pricing-card-top">
+          <div class="pc-tag">03 — Unoccupied property<br>management</div>
+          <div class="pc-price">€25 <small>/ month · 1.537 MKD</small></div>
+          <p class="pc-desc">Care for your property while it stands empty or while you are away.</p>
+        </div>
+        <ul>
+          <li>Regular inspections</li>
+          <li>Damage reporting and emergency support</li>
+          <li>Cleaning and maintenance coordination</li>
+          <li>Utility checks</li>
+          <li>Owner update after each inspection</li>
+        </ul>
+        <a class="btn btn-outline btn-sm" href="contact.html">Inquire about this plan <span class="arr">→</span></a>
+      </article>
+
+      <article class="pricing-card reveal">
+        <div class="pricing-card-top">
+          <div class="pc-tag">04 — Property sales</div>
+          <div class="pc-price">2% <small>commission</small></div>
+          <p class="pc-desc">2% from the buyer and 2% from the seller, covering the full sales process.</p>
+        </div>
+        <ul>
+          <li>Pricing guidance</li>
+          <li>Listing preparation and presentation</li>
+          <li>Marketing outreach</li>
+          <li>Buyer coordination through closing</li>
+        </ul>
+        <a class="btn btn-outline btn-sm" href="contact.html">Inquire about this plan <span class="arr">→</span></a>
+      </article>
+    </div>
+    <div class="pricing-grid pricing-grid-secondary">
+      <article class="pricing-card reveal">
+        <div class="pricing-card-top">
+          <div class="pc-tag">04 — 3D rendering &amp; furniture</div>
+          <div class="pc-price" style="font-size:24px;">On request</div>
+          <p class="pc-desc">Priced per project. Ask REM for a quote for your space.</p>
+        </div>
+        <ul>
+          <li>Photorealistic interior renders</li>
+          <li>Layout and material options</li>
+          <li>Hand-off to furnishing &amp; renovation</li>
+        </ul>
+        <a class="btn btn-outline btn-sm" href="contact.html">Request a quote <span class="arr">→</span></a>
+      </article>
+      <article class="pricing-card reveal">
+        <div class="pricing-card-top">
+          <div class="pc-tag">05 — Rent a car</div>
+          <div class="pc-price" style="font-size:24px;">Custom</div>
+          <p class="pc-desc">Depends on rental duration and vehicle selection.</p>
+        </div>
+        <ul>
+          <li>Doorstep delivery and return</li>
+          <li>Daily or weekly terms</li>
+          <li>Vehicle selection on request</li>
+        </ul>
+        <a class="btn btn-outline btn-sm" href="contact.html">Request a quote <span class="arr">→</span></a>
+      </article>
+      <article class="pricing-card reveal">
+        <div class="pricing-card-top">
+          <div class="pc-tag">06 — Cleaning services</div>
+          <div class="pc-price" style="font-size:24px;">From €100</div>
+          <p class="pc-desc">Subscription packages and individual cleaning services.</p>
+        </div>
+        <ul>
+          <li>Essential, Comfort and Premium Lux</li>
+          <li>One-off and deep cleaning</li>
+          <li>Post-renovation and window cleaning</li>
+        </ul>
+        <a class="btn btn-outline btn-sm" href="#cleaning">See cleaning packages <span class="arr">→</span></a>
+      </article>
+    </div>
+  </section>
+
+  <section class="pricing-cleaning" id="cleaning">
+    <div class="container">
+      <div class="cleaning-head">
+        <h2>Cleaning packages, scheduled and managed by REM.</h2>
+        <ul>
+          <li>Monthly subscriptions: four tiers from Comfort</li>
+          <li>Paid monthly, no contract</li>
+          <li>All supplies, products and costs included</li>
+          <li>Client provides vacuum, bucket and mop</li>
+        </ul>
+      </div>
+      <div class="pricing-grid cleaning-grid">
+        <article class="pricing-card reveal">
+          <div class="pricing-card-top"><div class="pc-tag">Comfort</div><div class="pc-price">€130</div><p class="pc-desc">€130 / month · 7.995 MKD — 4 visits a month (weekly), up to 3 hours each.</p></div>
+          <ul><li>Everything in Essential</li><li>One extra task per visit: ironing or balcony cleaning</li><li>Doors and fridge extra cleaning</li><li>Extra visits: +€10</li></ul>
+          <a class="btn btn-outline btn-sm" href="contact.html">Inquire about this plan <span class="arr">→</span></a>
+        </article>
+        <article class="pricing-card featured reveal">
+          <div class="pricing-card-top"><div class="pc-tag">Business family</div><div class="pc-price">€200</div><p class="pc-desc">€200 / month · 12.300 MKD — 8 visits a month, up to 2 hours each.</p></div>
+          <ul><li>Everything in Essential</li><li>More thorough rooms, baths and kitchen</li><li>One extra monthly task</li><li>Flexible monthly service</li></ul>
+          <a class="btn btn-outline-light btn-sm" href="contact.html">Inquire about this plan <span class="arr">→</span></a>
+        </article>
+        <article class="pricing-card reveal">
+          <div class="pricing-card-top"><div class="pc-tag">Premium Lux</div><div class="pc-price">€450</div><p class="pc-desc">€450 / month · 27.675 MKD — 23 weekday visits, 2 hours a day.</p></div>
+          <ul><li>Daily weekday service</li><li>Kitchen and visible-surface upkeep</li><li>Daily ironing or wardrobe tidying</li><li>High-traffic areas</li></ul>
+          <a class="btn btn-outline btn-sm" href="contact.html">Inquire about this plan <span class="arr">→</span></a>
+        </article>
+      </div>
+      <div class="cleaning-tables">
+        <div class="cleaning-table">
+          <h3>Deep Cleaning</h3>
+          <div><span>Studio — up to 35 m²</span><b>3.900 MKD <small>(≈ €75)</small></b></div>
+          <div><span>Family apartment — up to 75 m²</span><b>4.500 MKD <small>(≈ €85)</small></b></div>
+          <div><span>Large apartment — over 75 m²</span><b>5.500 MKD <small>(≈ €105)</small></b></div>
+          <div><span>Individual cleaning after renovation</span><b>90 MKD / m² <small>(≈ €4.5)</small></b></div>
+        </div>
+        <div class="cleaning-table">
+          <h3>Individual Services</h3>
+          <div><span>Minimum housekeeping booking</span><b>1.500 MKD <small>(≈ €29)</small></b></div>
+          <div><span>Window cleaning</span><b>400 MKD / room <small>(≈ €8.50)</small></b></div>
+          <div><span>Ironing, minimum 2 hours</span><b>600 MKD / 2 hours <small>(≈ €12)</small></b></div>
         </div>
       </div>
-      <div class="plans-grid">
-<div class="plan reveal">
-  <div class="pl-tag">Comfort</div>
-  <h3 class="pl-name">€130</h3>
-  <div class="pl-price small" style="display:none;"></div>
-  <p class="pl-for" style="min-height:auto;">€130 / month · 7.995 MKD — 4 visits a month (weekly), up to 3 hours each.</p>
-  <ul>
-    <li>Everything in Essential</li>
-    <li>Plus one extra per visit: 1 hour of ironing OR 1 hour of balcony / terrace (subject to weather)</li>
-    <li>One extra clean of doors and fridge</li>
-    <li>Extra visits in one visit: +600 MKD (+€10)</li>
-  </ul>
-  <a class="btn btn-outline btn-sm" href="contact.html">Book Comfort <span class="arr">→</span></a>
-</div>
-<div class="plan featured reveal">
-  <div class="pl-tag">Business family</div>
-  <h3 class="pl-name">€200</h3>
-  <p class="pl-for" style="min-height:auto;">€200 / month · 12.300 MKD — 8 visits a month (bi-weekly), up to 2 hours each.</p>
-  <ul>
-    <li>Everything in Essential</li>
-    <li>More thorough cleaning of rooms, baths and kitchen</li>
-    <li>One extra task of choice, can be reused monthly</li>
-    <li>Best for busy family homes</li>
-  </ul>
-  <a class="btn btn-outline-light btn-sm" href="contact.html">Book Business Family <span class="arr">→</span></a>
-</div>
-<div class="plan reveal">
-  <div class="pl-tag">Premium Lux</div>
-  <h3 class="pl-name">€450</h3>
-  <p class="pl-for" style="min-height:auto;">€450 / month · 27.675 MKD — 23 visits a month, Monday to Friday, 2 hours a day.</p>
-  <ul>
-    <li>Daily weekday service in high-traffic areas</li>
-    <li>Best for lobbies and bathrooms</li>
-    <li>Kitchen upkeep and daily visible surfaces</li>
-    <li>Daily ironing or wardrobe tidying</li>
-  </ul>
-  <a class="btn btn-outline btn-sm" href="contact.html">Book Premium Lux <span class="arr">→</span></a>
-</div>
-</div>
-      <div class="price-tables">
-        <div class="pt-card reveal">
-          <h3>Deep cleaning</h3>
-          <div class="pt-row"><span>Studio — up to 35 m²</span><b>3.900 MKD <small style="color:var(--muted);">(≈ €75)</small></b></div>
-          <div class="pt-row"><span>Family apartment — up to 75 m²</span><b>4.500 MKD <small style="color:var(--muted);">(≈ €85)</small></b></div>
-          <div class="pt-row"><span>Large apartment — over 75 m²</span><b>5.500 MKD <small style="color:var(--muted);">(≈ €105)</small></b></div>
-          <div class="pt-row"><span>Individual cleaning after renovation</span><b>90 MKD / m² <small style="color:var(--muted);">(≈ €4.5)</small></b></div>
-        </div>
-        <div class="pt-card reveal">
-          <h3>Individual services</h3>
-          <div class="pt-row"><span>Minimum housekeeping booking</span><b>1.500 MKD <small style="color:var(--muted);">(≈ €29)</small></b></div>
-          <div class="pt-row"><span>Window cleaning</span><b>400 MKD / room <small style="color:var(--muted);">(≈ €8.50)</small></b></div>
-          <div class="pt-row"><span>Ironing, min. 2 hours</span><b>600 MKD / 2 hours <small style="color:var(--muted);">(≈ €12)</small></b></div>
-        </div>
-      </div>
-      <div class="pt-note">Moving heavy furniture, exterior window cleaning from unsafe positions on high floors, pest waste removal and pest control are not included.</div>
-      <p style="margin-top:26px;font-size:12px;color:var(--muted);">Furnishing &amp; renovation and rent a car are quoted individually, evaluated on the scope of each project.</p>
+      <p class="cleaning-note">Moving heavy furniture, exterior window cleaning from unsafe positions on high floors, pest waste removal and pest control are not included.</p>
     </div>
   </section>
 
-  <!-- FAQ -->
-  <section class="section">
+  <section class="pricing-faq" id="faq">
     <div class="container">
-      <div style="text-align:center;margin-bottom:40px;">
-        <span class="eyebrow">FAQ</span>
-        <h2 class="h-1" style="margin-top:14px;">Questions, Answered.</h2>
-      </div>
-      <div class="faq">
-        <div class="faq-item open">
-          <button class="faq-q" type="button">How does the 70/30 short-term plan work? <span class="fi">+</span></button>
-          <div class="faq-a"><p>You keep 70% of each booking. REM covers listing setup, photography, pricing, guest communication, check-ins, cleaning coordination and ongoing care of the property.</p></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" type="button">What does long-term management at €59 / month include? <span class="fi">+</span></button>
-          <div class="faq-a"><p>Tenant communication, maintenance coordination, utility bills and rent collection, regular owner updates and full day-to-day management of your property.</p></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" type="button">Who pays the 2% sales commission? <span class="fi">+</span></button>
-          <div class="faq-a"><p>The commission is paid by the seller at closing and covers pricing guidance, listing preparation, marketing, buyer coordination and follow-through to the notary.</p></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" type="button">Where are cleaning subscriptions available? <span class="fi">+</span></button>
-          <div class="faq-a"><p>Across all Skopje municipalities. For properties outside the city, contact us — we will confirm availability and routing.</p></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" type="button">How is furnishing &amp; renovation priced? <span class="fi">+</span></button>
-          <div class="faq-a"><p>Per project, evaluated on scope: layout, materials, furniture package and labor. You receive a fixed quote before any work begins, with 3D visualization available first.</p></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-q" type="button">Can I combine several services? <span class="fi">+</span></button>
-          <div class="faq-a"><p>Yes — that is exactly the REM model. One team coordinates management, cleaning, furnishing, rendering and even a rental car under a single agreement.</p></div>
+      <div class="faq-layout">
+        <h2>Questions,<br>answered.</h2>
+        <div class="faq">
+          <div class="faq-item open"><button class="faq-q" type="button">How does the 70/30 short-term plan work? <span class="fi">+</span></button><div class="faq-a"><p>You keep 70% of each booking. REM covers listing setup, photography, pricing, guest communication, check-ins, cleaning coordination and ongoing care of the property.</p></div></div>
+          <div class="faq-item"><button class="faq-q" type="button">What does long-term management include? <span class="fi">+</span></button><div class="faq-a"><p>Tenant communication, maintenance coordination, utility bills and rent collection, regular owner updates and full day-to-day management.</p></div></div>
+          <div class="faq-item"><button class="faq-q" type="button">Who pays the 2% sales commission? <span class="fi">+</span></button><div class="faq-a"><p>The commission is paid by the seller at closing and covers pricing guidance, listing preparation, marketing and buyer coordination.</p></div></div>
+          <div class="faq-item"><button class="faq-q" type="button">Where are cleaning subscriptions available? <span class="fi">+</span></button><div class="faq-a"><p>Across all Skopje municipalities. Properties outside the city can be confirmed individually.</p></div></div>
+          <div class="faq-item"><button class="faq-q" type="button">How is furnishing &amp; renovation priced? <span class="fi">+</span></button><div class="faq-a"><p>Per project, based on layout, materials, furniture and labor scope.</p></div></div>
+          <div class="faq-item"><button class="faq-q" type="button">Can I combine several services? <span class="fi">+</span></button><div class="faq-a"><p>Yes. REM coordinates management, cleaning, furnishing, rendering and rental car services under one agreement.</p></div></div>
         </div>
       </div>
     </div>
@@ -289,7 +272,7 @@
         <ul>
           <li><a href="properties-buy.html">Properties</a></li>
           <li><a href="services.html">Services</a></li>
-          <li><a href="about.html">About Us</a></li>
+          <li><a href="about-us.html">About Us</a></li>
           <li><a href="pricing.html">Pricing</a></li>
           <li><a href="contact.html">Contact</a></li>
         </ul>

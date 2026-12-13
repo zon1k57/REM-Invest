@@ -6,8 +6,65 @@
 <title>REM Real Estate — Buy, Rent & Property Management in Skopje | REM Real Estate</title>
 <meta name="description" content="REM is a full-service real estate agency in Skopje. Buy or sell apartments, rent long or short term, and let us manage, furnish, clean and care for your property.">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="css/styles.css?v=2.0">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23301E18'/%3E%3Ctext x='16' y='21.5' font-family='Montserrat,Arial' font-weight='300' font-size='15' letter-spacing='1' fill='%23F1EEE2' text-anchor='middle'%3EREM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css?v=5.2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23351E1C'/%3E%3Ctext x='16' y='21.5' font-family='Montserrat,Arial' font-weight='300' font-size='15' letter-spacing='1' fill='%23F5F4ED' text-anchor='middle'%3EREM%3C/text%3E%3C/svg%3E">
+<style>
+/* ===== Hero path cards ===== */
+.hero-split.hp-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2.6vw,32px);height:auto;min-height:0}
+.hp-card{position:relative;aspect-ratio:362/360;overflow:hidden;container-type:inline-size;background:var(--black-kite);color:var(--text-inverse);font-family:'Cormorant Garamond',Georgia,serif}
+.hp-card a{color:inherit;text-decoration:none}
+.hp-card h1,.hp-card h2,.hp-card p,.hp-card ul{margin:0;padding:0}
+.hp-card ul{list-style:none}
+.hp-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hp-front,.hp-back{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;padding:7.5cqw 7.5cqw 8.6cqw;transition:opacity .45s ease}
+.hp-front{background:linear-gradient(to top,rgba(53,30,28,.88) 0%,rgba(53,30,28,.6) 34%,rgba(53,30,28,0) 62%)}
+.hp-back{background:var(--black-kite);opacity:0;pointer-events:none;display:none}
+.hp-card .hp-eyebrow{font-size:max(10px,1.8cqw);font-weight:600;letter-spacing:.17em;text-transform:uppercase;color:var(--aqua-mist);line-height:1.4}
+.hp-card .hp-title{font-family:'Cormorant Garamond','Cormorant',Georgia,serif;font-size:8.15cqw;font-weight:300;line-height:1.1;letter-spacing:0;color:var(--text-inverse);margin-top:3cqw}
+.hp-card .hp-desc{font-size:max(12px,2.36cqw);font-weight:300;line-height:1.6;color:rgba(245,244,237,.88);margin-top:2.8cqw}
+.hp-card .hp-link{display:inline-flex;align-items:center;gap:2.2cqw;align-self:flex-start;font-size:max(10px,1.98cqw);font-weight:600;letter-spacing:.14em;text-transform:uppercase;line-height:1.4;margin-top:4.2cqw}
+.hp-front .hp-link::after{content:"";position:absolute;inset:0}
+.hp-back .hp-title{margin-top:2.5cqw}
+.hp-back .hp-desc{margin-top:2.5cqw}
+.hp-back .hp-link{color:var(--aqua-mist);margin-top:4cqw}
+.hp-card .hp-ask{font-family:'Cormorant Garamond','Cormorant',Georgia,serif;font-style:italic;font-weight:300;font-size:max(17px,3.9cqw);line-height:1.2;color:var(--aqua-mist);margin-top:2.8cqw}
+.hp-front>*,.hp-back>*{transition:transform .55s cubic-bezier(.22,.61,.36,1),opacity .45s ease}
+.hp-back>*{opacity:0;transform:translateY(32px)}
+.hp-card:hover .hp-front>*,.hp-card:focus-within .hp-front>*{transform:translateY(-8px)}
+.hp-card:hover .hp-back>*,.hp-card:focus-within .hp-back>*{opacity:1;transform:translateY(0)}
+.hp-card:hover .hp-back>*:nth-child(2),.hp-card:focus-within .hp-back>*:nth-child(2){transition-delay:.06s}
+.hp-card:hover .hp-back>*:nth-child(3),.hp-card:focus-within .hp-back>*:nth-child(3){transition-delay:.12s}
+.hp-card:hover .hp-back>*:nth-child(4),.hp-card:focus-within .hp-back>*:nth-child(4){transition-delay:.18s}
+.hp-card:hover .hp-back>*:nth-child(5),.hp-card:focus-within .hp-back>*:nth-child(5){transition-delay:.24s}
+.hp-card:hover .hp-back>*:nth-child(6),.hp-card:focus-within .hp-back>*:nth-child(6){transition-delay:.30s}
+
+/* Buy / Rent rows */
+.hp-choices{margin-top:2.6cqw!important}
+.hp-choices a{display:flex;align-items:center;justify-content:space-between;gap:12px;height:18.2cqw;border-top:1px solid rgba(245,244,237,.5)}
+.hp-choices li:last-child a{height:15.5cqw}
+.hp-choices strong{display:block;font-family:'Cormorant Garamond','Cormorant',Georgia,serif;font-weight:400;font-size:4.8cqw;line-height:1.15}
+.hp-choices small{display:block;font-size:max(10px,2.05cqw);font-weight:300;line-height:1.5;color:rgba(245,244,237,.68);margin-top:.6cqw}
+
+/* Owner services, two columns */
+.hp-services{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,auto);grid-auto-flow:column;column-gap:3.8cqw;margin-top:3cqw!important}
+.hp-services a{display:flex;align-items:center;justify-content:space-between;gap:6px;height:7.18cqw;border-top:1px solid rgba(245,244,237,.5);font-size:max(11px,2.3cqw);font-weight:400;white-space:nowrap}
+.hp-arrow{width:max(8px,1.8cqw);height:max(8px,1.8cqw);flex:none;fill:none;stroke:currentColor;stroke-width:1.3;transition:transform .2s ease}
+.hp-choices a:hover,.hp-services a:hover{color:var(--aqua-mist)}
+.hp-card a:hover .hp-arrow{transform:translate(2px,-2px)}
+.hp-card a:focus-visible{outline:2px solid var(--aqua-mist);outline-offset:2px}
+
+/* Desktop with a mouse: hover (or keyboard focus) swaps the photo for the menu */
+@media (min-width:901px) and (hover:hover){
+  .hp-back{display:flex}
+  .hp-card:hover .hp-back,.hp-card:focus-within .hp-back{opacity:1;pointer-events:auto}
+  .hp-card:hover .hp-front,.hp-card:focus-within .hp-front{opacity:0;pointer-events:none}
+}
+/* Phones and tablets: photo card only, tap opens the page */
+@media (max-width:900px){
+  .hero-split.hp-split{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){.hp-front,.hp-back,.hp-arrow,.hp-front>*,.hp-back>*{transition:none}}
+</style>
 </head>
 <body>
 
@@ -19,7 +76,7 @@
   <span class="divider"></span>
   <span class="tagline">Real Estate<br>Management</span>
 </a>
-    <nav class="main-nav"><a href="properties-buy.html">Properties</a><a href="services.html">Services</a><a href="about.html">About Us</a><a href="pricing.html">Pricing</a></nav>
+    <nav class="main-nav"><a href="properties-buy.html">Properties</a><a href="services.html">Services</a><a href="about-us.html">About Us</a><a href="pricing.html">Pricing</a></nav>
     <div class="header-actions">
       <div class="lang-wrap" id="langWrap">
         <button class="lang-select" type="button" aria-label="Language" aria-haspopup="true" aria-expanded="false">
@@ -44,7 +101,7 @@
     <nav class="mm-nav">
       <a href="properties-buy.html">Properties</a>
       <a href="services.html">Services</a>
-      <a href="about.html">About Us</a>
+      <a href="about-us.html">About Us</a>
       <a href="pricing.html">Pricing</a>
       <a href="contact.html">Contact</a>
     </nav>
@@ -62,28 +119,54 @@
   </div>
 </div>
 <main>
-  <!-- HERO SPLIT — hover: text rises, extra copy slides up from under it -->
-  <section class="container hero-split">
-    <a class="hero-card reveal" href="properties-buy.html">
+  <!-- HERO SPLIT — desktop hover turns each photo card into a menu -->
+  <section class="container hero-split hp-split">
+    <div class="hp-card reveal">
       <img src="assets/img/hero-find.jpg" alt="City-view living room in Skopje">
-      <div class="veil"></div>
-      <div class="hc-content">
-        <div class="hc-eyebrow">For buyers &amp; renters</div>
-        <h1 class="hc-title">I want to find a property</h1>
-        <div class="hc-desc"><p>Homes, apartments, villas and stays across North Macedonia — carefully selected and presented by REM.</p></div>
-        <span class="hc-link">Browse properties <span class="arr">→</span></span>
+      <div class="hp-front">
+        <p class="hp-eyebrow">For buyers &amp; renters</p>
+        <h1 class="hp-title">I want to find a property</h1>
+        <p class="hp-desc">Homes, apartments, villas and stays across North Macedonia — carefully selected and presented by REM.</p>
+        <a class="hp-link" href="properties-buy.html">Browse properties <span aria-hidden="true">→</span></a>
       </div>
-    </a>
-    <a class="hero-card reveal" href="services.html">
+      <div class="hp-back">
+        <p class="hp-eyebrow">For buyers &amp; renters</p>
+        <p class="hp-title">I want to find a property</p>
+        <p class="hp-desc">Homes, apartments, villas and stays across North Macedonia — carefully selected and presented by REM.</p>
+        <p class="hp-ask">What are you looking for?</p>
+        <ul class="hp-choices">
+            <li><a href="properties-buy.html"><span><strong>Buy a Property</strong><small>Apartments, houses, villas, land and commercial</small></span><svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+            <li><a href="properties-rent.html"><span><strong>Rent a Property</strong><small>Long-term homes and short-term stays</small></span><svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+        </ul>
+        <a class="hp-link" href="properties-buy.html">Browse properties <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+    <div class="hp-card reveal">
       <img src="assets/img/hero-own.jpg" alt="Elegant interior with marble console">
-      <div class="veil"></div>
-      <div class="hc-content">
-        <div class="hc-eyebrow">For property owners</div>
-        <h2 class="hc-title">I own a property</h2>
-        <div class="hc-desc"><p>Let REM take care of everything — from management and rentals to furnishing, cleaning and sales.</p></div>
-        <span class="hc-link">All services <span class="arr">→</span></span>
+      <div class="hp-front">
+        <p class="hp-eyebrow">For property owners</p>
+        <h2 class="hp-title">I own a property</h2>
+        <p class="hp-desc">Let REM take care of everything — from management and rentals to furnishing, cleaning and sales.</p>
+        <a class="hp-link" href="services.html">All services <span aria-hidden="true">→</span></a>
       </div>
-    </a>
+      <div class="hp-back">
+        <p class="hp-eyebrow">For property owners</p>
+        <p class="hp-title">I own a property</p>
+        <p class="hp-desc">Let REM take care of everything — from management and rentals to furnishing, cleaning and sales.</p>
+        <p class="hp-ask">How can REM help?</p>
+        <ul class="hp-services">
+            <li><a href="services.html#property-management">Property Management<svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+            <li><a href="services.html#long-term-rentals">Long-Term Rentals<svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+            <li><a href="services.html#furnishing-renovation">Furnishing &amp; Renovation<svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+            <li><a href="services.html#cleaning-services">Cleaning Services<svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+            <li><a href="services.html#short-term-rentals">Short-Term Rentals<svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+            <li><a href="services.html#property-sales">Property Sales<svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+            <li><a href="services.html#3d-rendering">3D Rendering<svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+            <li><a href="services.html#rent-a-car">Rent a Car<svg class="hp-arrow" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 8.5l7-7M2.5 1.5h6v6"/></svg></a></li>
+        </ul>
+        <a class="hp-link" href="services.html">All services <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
   </section>
 
   <!-- INTRO STATEMENT -->
@@ -203,7 +286,7 @@
         </div>
         <div class="reveal" style="display:flex;flex-direction:column;gap:18px;align-items:flex-start;">
           <p class="sub">Every property-related service, coordinated by one accountable team — so owning property feels effortless, wherever you are.</p>
-          <a class="btn-line" href="about.html">About REM <span class="arr">→</span></a>
+          <a class="btn-line" href="about-us.html">About REM <span class="arr">→</span></a>
         </div>
       </div>
       <div class="why-grid">
@@ -405,7 +488,7 @@
         <ul>
           <li><a href="properties-buy.html">Properties</a></li>
           <li><a href="services.html">Services</a></li>
-          <li><a href="about.html">About Us</a></li>
+          <li><a href="about-us.html">About Us</a></li>
           <li><a href="pricing.html">Pricing</a></li>
           <li><a href="contact.html">Contact</a></li>
         </ul>

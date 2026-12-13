@@ -6,8 +6,8 @@
 <title>Property Services — REM Real Estate | REM Real Estate</title>
 <meta name="description" content="Property management, furnishing, 3D visualization, short-term rentals, sales, cleaning and rent-a-car — one accountable team for every detail.">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
-<link rel="stylesheet" href="css/styles.css?v=2.0">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23301E18'/%3E%3Ctext x='16' y='21.5' font-family='Montserrat,Arial' font-weight='300' font-size='15' letter-spacing='1' fill='%23F1EEE2' text-anchor='middle'%3EREM%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/styles.css?v=5.2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23351E1C'/%3E%3Ctext x='16' y='21.5' font-family='Montserrat,Arial' font-weight='300' font-size='15' letter-spacing='1' fill='%23F5F4ED' text-anchor='middle'%3EREM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 
@@ -19,7 +19,7 @@
   <span class="divider"></span>
   <span class="tagline">Real Estate<br>Management</span>
 </a>
-    <nav class="main-nav"><a href="properties-buy.html">Properties</a><a href="services.html" class="active">Services</a><a href="about.html">About Us</a><a href="pricing.html">Pricing</a></nav>
+    <nav class="main-nav"><a href="properties-buy.html">Properties</a><a href="services.html" class="active">Services</a><a href="about-us.html">About Us</a><a href="pricing.html">Pricing</a></nav>
     <div class="header-actions">
       <div class="lang-wrap" id="langWrap">
         <button class="lang-select" type="button" aria-label="Language" aria-haspopup="true" aria-expanded="false">
@@ -44,7 +44,7 @@
     <nav class="mm-nav">
       <a href="properties-buy.html">Properties</a>
       <a href="services.html">Services</a>
-      <a href="about.html">About Us</a>
+      <a href="about-us.html">About Us</a>
       <a href="pricing.html">Pricing</a>
       <a href="contact.html">Contact</a>
     </nav>
@@ -61,19 +61,32 @@
     </div>
   </div>
 </div>
-<main>
-  <section class="container page-hero">
-    <nav class="crumbs"><a href="index.html">Home</a><span class="sep">/</span><span class="current">Services</span></nav>
+<main class="services-page">
+  <section class="container page-hero services-hero">
+    <nav class="crumbs" aria-label="Breadcrumb"><a class="crumb-back" href="index.html"><span aria-hidden="true">‹</span> Back</a><span class="crumb-divider" aria-hidden="true"></span><a href="index.html">Home</a><span class="sep">/</span><span class="current">Services</span></nav>
     <div class="top">
-      <h1>Every Property Service,<br>Under One Roof.</h1>
-      <p class="ph-side">From the first investment to everyday management, REM takes care of every detail under one integrated property ecosystem.</p>
+      <h1>Complete Property Solutions. One Trusted Partner.</h1>
+      <p class="ph-side">From property acquisition to everyday operations, REM delivers a fully integrated 360° property experience.</p>
     </div>
-    <div style="margin-top:26px;">
-      <a class="btn btn-maroon" href="contact.html">Talk to REM <span class="arr">→</span></a>
+    <div class="services-hero-media reveal">
+      <img src="assets/img/svc-1.jpg" alt="Warm, fully furnished living room">
     </div>
   </section>
 
-  <div class="container" style="margin-top:30px;">
+  <nav class="container service-jumps" aria-label="Explore our services">
+    <span class="service-jumps-label">Explore our services — choose one to jump to it</span>
+    <div class="service-jump-grid">
+      <a href="#property-management">Property<br>Management</a>
+      <a href="#furnishing-renovation">Furnishing &amp;<br>Renovation</a>
+      <a href="#3d-rendering">3D Rendering</a>
+      <a href="#short-term-rentals">Short-Term<br>Rentals</a>
+      <a href="#property-sales">Property Sales</a>
+      <a href="#cleaning-services">Cleaning</a>
+      <a href="#rent-a-car">Rent a Car</a>
+    </div>
+  </nav>
+
+  <div class="container services-list">
     
     <div class="svc-section" id="property-management">
       <div class="ss-media reveal"><img src="assets/img/svc-1.jpg" alt="Property Management"></div>
@@ -223,7 +236,7 @@
         <ul>
           <li><a href="properties-buy.html">Properties</a></li>
           <li><a href="services.html">Services</a></li>
-          <li><a href="about.html">About Us</a></li>
+          <li><a href="about-us.html">About Us</a></li>
           <li><a href="pricing.html">Pricing</a></li>
           <li><a href="contact.html">Contact</a></li>
         </ul>
