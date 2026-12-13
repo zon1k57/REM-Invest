@@ -10,6 +10,17 @@ window.addEventListener('scroll', () => {
   if (siteHeader) siteHeader.classList.toggle('scrolled', window.scrollY > 8);
 }, { passive: true });
 
+document.querySelectorAll('.crumb-back').forEach(back => {
+  back.addEventListener('click', event => {
+    if (!document.referrer) return;
+    const previousPage = new URL(document.referrer, window.location.href);
+    if (previousPage.origin === window.location.origin) {
+      event.preventDefault();
+      window.history.back();
+    }
+  });
+});
+
 /* ---------- Mobile menu ---------- */
 const burger = document.querySelector('.burger');
 const mobileMenu = document.getElementById('mobileMenu');
@@ -255,10 +266,6 @@ function renderProjectResults(grid, list, pageBtns, count, result, onPage) {
 }
 
 /* ---------- Filtering helpers ---------- */
-function bedsMin(val) {
-  const m = /(\d+)\+/.exec(val || '');
-  return m ? parseInt(m[1], 10) : 0;
-}
 function priceBounds(val) {
   const nums = [...(val || '').matchAll(/([\d.,]+)\s*([kM])?/g)].map(m => {
     let v = parseFloat(m[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')) || 0;
@@ -269,9 +276,13 @@ function priceBounds(val) {
   if (nums.length === 0) return [0, Infinity];
   return [nums[0] || 0, nums[1] !== undefined ? nums[1] : Infinity];
 }
-function guestsMin(val) {
-  const m = /(\d+)/.exec(val || '');
-  return m && /guest/i.test(val) ? parseInt(m[1], 10) : 0;
+function sizeBounds(val) {
+  const range = (val || '').match(/(\d+)[–-](\d+)/);
+  if (range) return [Number(range[1]), Number(range[2])];
+  const limit = (val || '').match(/(\d+)/);
+  if (!limit || /any size/i.test(val)) return [0, Infinity];
+  const size = Number(limit[1]);
+  return /under/i.test(val) ? [0, size - 1] : [size, Infinity];
 }
 
 /* ============================================================
@@ -385,7 +396,7 @@ function initBuyPage() {
   load();
 }
 
-function initDetailsPage() {
+function initInvestmentProjectDetailsPage() {
   const title = document.getElementById('detTitle');
   if (!title) return;
   const projectId = new URLSearchParams(location.search).get('id');
@@ -411,7 +422,7 @@ function initDetailsPage() {
     title.textContent = project.name;
     document.getElementById('detTag').textContent = projectCategoryName(project.category);
     document.getElementById('detPrice').textContent = projectMoney(project.price);
-    document.getElementById('crumbDeal').textContent = projectCategoryName(project.category);
+    document.getElementById('crumbDeal').textContent = project.name;
     document.getElementById('projectSummary').textContent = getLanguage() === 'mk'
       ? `${translate(project.location)} · ${project.progress}% финансиран · ${translate(project.status === 'completed' ? 'Funding complete' : 'Funding in progress')}.`
       : `${translate(project.location)} · ${project.progress}% funded · ${translate(project.status === 'completed' ? 'Funding complete' : 'Funding in progress')}.`;
@@ -525,21 +536,15 @@ function initRentPage() {
     }
   };
 
-  const GUEST_FIELD = {
-    long: { label: 'Bedrooms', def: 'Any beds', opts: ['Any beds', '1+ beds', '2+ beds', '3+ beds', '4+ beds'] },
-    short: { label: 'Guests', def: '2 guests', opts: ['1 guest', '2 guests', '3 guests', '4+ guests'] }
-  };
-
   let mode = 'long';
 
   function currentFilters() {
     const val = id => (document.getElementById(id + 'Val') || {}).textContent || '';
     const checked = [...document.querySelectorAll('#typePop input:checked')].map(c => c.value);
-    const gval = val('guests');
     return {
       types: checked,
-      beds: bedsMin(gval) || guestsMin(gval),
       price: priceBounds(val('price')),
+      size: sizeBounds(val('size')),
       loc: val('loc'),
       sort: (document.getElementById('sortVal') || {}).textContent || 'Newest'
     };
@@ -549,27 +554,14 @@ function initRentPage() {
     const f = currentFilters();
     let items = DATA[mode].items.filter(l =>
       (f.types.length === 0 || f.types.includes(l.type)) &&
-      l.meta[0] >= f.beds &&
+      l.meta[2] >= f.size[0] && l.meta[2] <= f.size[1] &&
       l.num >= f.price[0] && l.num <= f.price[1] &&
-      (f.loc === 'Anywhere' || l.loc === f.loc)
+      ((f.loc === 'Anywhere' || f.loc === 'All locations') || l.loc === f.loc)
     );
     if (/low to high/i.test(f.sort)) items = [...items].sort((a, b) => a.num - b.num);
     else if (/high to low/i.test(f.sort)) items = [...items].sort((a, b) => b.num - a.num);
     else if (/largest/i.test(f.sort)) items = [...items].sort((a, b) => b.meta[2] - a.meta[2]);
     return items;
-  }
-
-  function renderGuestField() {
-    const slot = document.querySelector('[data-slot="guests"]');
-    if (!slot) return;
-    const g = GUEST_FIELD[mode];
-    const opts = g.opts.map(o => `<div class="price-opt" data-val="${o}">${o}</div>`).join('');
-    slot.innerHTML = `
-      <div class="ff" data-dd data-default="${g.def}">
-        <label>${g.label}</label>
-        <button class="ff-field" type="button"><span class="ff-val" id="guestsVal">${g.def}</span><span class="chev"><svg width="9" height="9" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l4 4 4-4"/></svg></span></button>
-        <div class="pop" id="guestsPop">${opts}</div>
-      </div>`;
   }
 
   function render() {
@@ -589,7 +581,6 @@ function initRentPage() {
     if (chip.dataset.mode === mode) return; /* clicking the active chip keeps it */
     mode = chip.dataset.mode;
     chips.querySelectorAll('.cat-chip').forEach(c => c.classList.toggle('active', c === chip));
-    renderGuestField();
     render();
   }));
 
@@ -616,7 +607,6 @@ function initRentPage() {
   const form = document.getElementById('rentFilterBar');
   if (form) form.addEventListener('submit', e => { e.preventDefault(); render(); });
 
-  renderGuestField();
   render();
 }
 
@@ -682,7 +672,7 @@ function initDetailsPage() {
       if (sp) sp.textContent = simPrice;
     }
     const crumb = document.getElementById('crumbDeal');
-    if (crumb) crumb.textContent = d.tag.toLowerCase();
+    if (crumb) crumb.textContent = 'Property details';
   }
 
   document.querySelectorAll('#dealToggle button').forEach(b => b.addEventListener('click', () => {
@@ -741,6 +731,20 @@ function initInquiryForm(id, successId) {
 /* ============================================================
    FAQ
    ============================================================ */
+const pricingTabs = document.querySelectorAll('[data-pricing-tab]');
+const pricingPanels = document.querySelectorAll('[data-pricing-panel]');
+pricingTabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    const target = tab.dataset.pricingTab;
+    pricingTabs.forEach(item => item.classList.toggle('active', item === tab));
+    if (target === 'management') {
+      document.querySelector('.pricing-hero')?.scrollIntoView({ behavior: 'smooth' });
+    } else {
+      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+});
+
 document.querySelectorAll('.faq-item').forEach(item => {
   const q = item.querySelector('.faq-q');
   const a = item.querySelector('.faq-a');
@@ -801,9 +805,11 @@ function initOrbit() {
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
   applyLanguage();
-  initProjectsPage();
-  initDetailsPage();
-  initTestimonials();
-  initInquiryForm('homeInquiry', 'homeInquirySuccess');
-  initInquiryForm('contactForm', 'contactSuccess');
+  if (typeof initProjectsPage === 'function') initProjectsPage();
+  if (typeof initDetailsPage === 'function') initDetailsPage();
+  if (typeof initTestimonials === 'function') initTestimonials();
+  if (typeof initInquiryForm === 'function') {
+    initInquiryForm('homeInquiry', 'homeInquirySuccess');
+    initInquiryForm('contactForm', 'contactSuccess');
+  }
 });
