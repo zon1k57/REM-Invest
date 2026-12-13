@@ -414,7 +414,10 @@
 
 .action-stack { display: grid; gap: 12px; }
 .audit { display: grid; gap: 12px; }
-.audit li { display: flex; gap: 12px; font-size: .9rem; }
+.audit li { display: flex; align-items: flex-start; gap: 12px; font-size: .9rem; }
+.audit-entry { display: grid; gap: 4px; }
+.audit-subject, .audit-details { color: var(--text-soft); }
+.audit-details { font-size: .82rem; }
 .audit time { margin-left: auto; color: var(--text-soft); white-space: nowrap; }
 .audit li::before { content: ""; width: 8px; height: 8px; margin-top: 8px; border-radius: 50%; background: var(--cta); flex-shrink: 0; }
 
