@@ -10,7 +10,6 @@ from pwdlib import PasswordHash
 from pwdlib.exceptions import UnknownHashError
 from pymysql.connections import Connection
 
-from app.audit import insert_audit_log
 from app.database import get_db
 from app.schemas import CurrentUserRead, LoginRequest, RegisterRequest
 
@@ -118,18 +117,6 @@ def register(payload: RegisterRequest, response: Response, connection: DbConnect
                 ),
             )
             user_id = cursor.lastrowid
-            insert_audit_log(
-                cursor,
-                user_id,
-                "user",
-                user_id,
-                "user.created",
-                {
-                    "first_name": payload.first_name.strip(),
-                    "last_name": payload.last_name.strip(),
-                    "capital": 0,
-                },
-            )
     except pymysql.err.IntegrityError as error:
         if error.args and error.args[0] == 1062:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="An account with this email already exists") from error

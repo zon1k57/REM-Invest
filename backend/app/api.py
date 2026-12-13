@@ -5,7 +5,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pymysql.connections import Connection
 
 from app.auth import CurrentUser
-from app.audit import decode_audit_changes, insert_audit_log
 from app.database import get_db
 from app.schemas import (
     InvestmentSettingsUpdate,
@@ -237,43 +236,15 @@ def get_portal(user: CurrentUser, connection: DbConnection) -> dict[str, Any]:
 def update_profile(payload: ProfileUpdate, user: CurrentUser, connection: DbConnection) -> dict[str, Any]:
     with connection.cursor() as cursor:
         cursor.execute(
-            "SELECT first_name, last_name, privacy FROM users WHERE id = %s FOR UPDATE",
-            (user.id,),
-        )
-        previous = cursor.fetchone()
-        if previous is None:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-        first_name = payload.first_name.strip()
-        last_name = payload.last_name.strip()
-        cursor.execute(
             """
             UPDATE users
             SET first_name = %s, last_name = %s, privacy = %s
             WHERE id = %s
             """,
-            (first_name, last_name, payload.privacy, user.id),
-        )
-        insert_audit_log(
-            cursor,
-            user.id,
-            "user",
-            user.id,
-            "user.profile.updated",
-            {
-                "before": {
-                    "first_name": previous["first_name"],
-                    "last_name": previous["last_name"],
-                    "privacy": bool(previous["privacy"]),
-                },
-                "after": {
-                    "first_name": first_name,
-                    "last_name": last_name,
-                    "privacy": payload.privacy,
-                },
-            },
+            (payload.first_name.strip(), payload.last_name.strip(), payload.privacy, user.id),
         )
     connection.commit()
-    return {"first_name": first_name, "last_name": last_name, "privacy": payload.privacy}
+    return {"first_name": payload.first_name.strip(), "last_name": payload.last_name.strip(), "privacy": payload.privacy}
 
 
 @router.put("/me/investment-settings")
@@ -283,7 +254,10 @@ def update_investment_settings(
     connection: DbConnection,
 ) -> dict[str, int]:
     with connection.cursor() as cursor:
-        cursor.execute("SELECT capital, investable_percent FROM users WHERE id = %s FOR UPDATE", (user.id,))
+        cursor.execute(
+            "SELECT capital FROM users WHERE id = %s FOR UPDATE",
+            (user.id,),
+        )
         account = cursor.fetchone()
         cursor.execute(
             """
@@ -303,16 +277,12 @@ def update_investment_settings(
             "UPDATE users SET investable_percent = %s WHERE id = %s",
             (payload.investable_percent, user.id),
         )
-        insert_audit_log(
-            cursor,
-            user.id,
-            "user",
-            user.id,
-            "user.investable_percent.updated",
-            {
-                "before": account["investable_percent"],
-                "after": payload.investable_percent,
-            },
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'user', %s, 'user.investable_percent.updated', JSON_OBJECT('investable_percent', %s))
+            """,
+            (user.id, user.id, payload.investable_percent),
         )
     connection.commit()
     return {"investable_percent": payload.investable_percent}
@@ -328,9 +298,8 @@ def save_plan(payload: PlanWrite, user: CurrentUser, connection: DbConnection) -
         raise HTTPException(status_code=422, detail="A confirmed plan needs capital and an allocation from 1% to 100%")
 
     with connection.cursor() as cursor:
-        cursor.execute("SELECT id, name FROM categories")
-        categories = {row["id"]: row["name"] for row in cursor.fetchall()}
-        existing_ids = set(categories)
+        cursor.execute("SELECT id FROM categories")
+        existing_ids = {row["id"] for row in cursor.fetchall()}
         if not set(allocation_ids).issubset(existing_ids):
             raise HTTPException(status_code=422, detail="Unknown category")
 
@@ -359,21 +328,12 @@ def save_plan(payload: PlanWrite, user: CurrentUser, connection: DbConnection) -
                 """,
                 [(user.id, allocation.category_id, allocation.allocated) for allocation in payload.allocations],
             )
-        insert_audit_log(
-            cursor,
-            user.id,
-            "investment_plan",
-            plan_id,
-            "plan.created",
-            {
-                "status": payload.status,
-                "capital": user.capital,
-                "allocation_total": total,
-                "allocations": {
-                    categories[allocation.category_id]: allocation.allocated
-                    for allocation in payload.allocations
-                },
-            },
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'investment_plan', %s, %s, JSON_OBJECT('status', %s, 'allocation_total', %s))
+            """,
+            (user.id, plan_id, "plan." + payload.status, payload.status, total),
         )
     connection.commit()
     return {"id": plan_id, "capital": user.capital, "status": payload.status, "allocation_total": total}
@@ -393,7 +353,12 @@ def invest_in_project(
         )
         user_row = cursor.fetchone()
         cursor.execute(
-            "SELECT p.id, p.name, p.price, p.invested FROM projects p WHERE p.id = %s FOR UPDATE",
+            """
+            SELECT p.id, p.price, p.invested
+            FROM projects p
+            WHERE p.id = %s
+            FOR UPDATE
+            """,
             (project_id,),
         )
         project = cursor.fetchone()
@@ -439,19 +404,12 @@ def invest_in_project(
             """,
             (project_id, user.id, f"Project funding progress is now {progress}%.", progress),
         )
-        insert_audit_log(
-            cursor,
-            user.id,
-            "project",
-            project_id,
-            "project.investment.created",
-            {
-                "amount": payload.amount,
-                "project": project["name"],
-                "project_invested_before": project["invested"],
-                "project_invested_after": new_invested,
-                "progress_after": progress,
-            },
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'project', %s, 'project.investment.created', JSON_OBJECT('amount', %s))
+            """,
+            (user.id, project_id, payload.amount),
         )
         cursor.execute(
             """
@@ -487,9 +445,8 @@ def update_project_splits(
         raise HTTPException(status_code=422, detail="Project category splits cannot exceed 100%")
 
     with connection.cursor() as cursor:
-        cursor.execute("SELECT id, name FROM projects WHERE id = %s", (project_id,))
-        project = cursor.fetchone()
-        if project is None:
+        cursor.execute("SELECT id FROM projects WHERE id = %s", (project_id,))
+        if cursor.fetchone() is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
         cursor.execute(
             """
@@ -502,28 +459,10 @@ def update_project_splits(
         if cursor.fetchone()["invested"] == 0:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Invest in this project before splitting it")
 
-        cursor.execute("SELECT id, name FROM categories")
-        categories = {row["id"]: row["name"] for row in cursor.fetchall()}
-        existing_ids = set(categories)
+        cursor.execute("SELECT id FROM categories")
+        existing_ids = {row["id"] for row in cursor.fetchall()}
         if not set(allocation_ids).issubset(existing_ids):
             raise HTTPException(status_code=422, detail="Unknown category")
-
-        cursor.execute(
-            """
-            SELECT category_id, allocated
-            FROM project_category_splits
-            WHERE user_id = %s AND project_id = %s
-            """,
-            (user.id, project_id),
-        )
-        previous_splits = {
-            categories[row["category_id"]]: row["allocated"]
-            for row in cursor.fetchall()
-        }
-        new_splits = {
-            categories[allocation.category_id]: allocation.allocated
-            for allocation in payload.allocations
-        }
 
         cursor.execute(
             "DELETE FROM project_category_splits WHERE user_id = %s AND project_id = %s",
@@ -539,18 +478,12 @@ def update_project_splits(
                 for allocation in payload.allocations
             ],
         )
-        insert_audit_log(
-            cursor,
-            user.id,
-            "project",
-            project_id,
-            "project.investment.splits.updated",
-            {
-                "project": project["name"],
-                "before": previous_splits,
-                "after": new_splits,
-                "allocation_total": total,
-            },
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'project', %s, 'project.investment.splits.updated', JSON_OBJECT('allocation_total', %s))
+            """,
+            (user.id, project_id, total),
         )
     connection.commit()
     return {"project_id": project_id, "allocation_total": total}
@@ -584,24 +517,9 @@ def admin_summary(user: AdminUser, connection: DbConnection) -> dict[str, Any]:
         cursor.execute(
             """
             SELECT al.id, al.entity_type, al.entity_id, al.action, al.changes, al.created_at,
-                   actor.first_name AS actor_first_name, actor.last_name AS actor_last_name,
-                   CASE
-                       WHEN al.entity_type = 'user' AND al.actor_id <> al.entity_id
-                           THEN CONCAT(user_subject.first_name, ' ', user_subject.last_name)
-                       WHEN al.entity_type = 'investment_plan' AND al.actor_id <> plan_user.id
-                           THEN CONCAT(plan_user.first_name, ' ', plan_user.last_name)
-                       WHEN al.entity_type = 'project' THEN project_subject.name
-                       ELSE NULL
-                   END AS subject
+                   u.first_name, u.last_name
             FROM audit_logs al
-            LEFT JOIN users actor ON actor.id = al.actor_id
-            LEFT JOIN users user_subject
-                ON al.entity_type = 'user' AND user_subject.id = al.entity_id
-            LEFT JOIN investment_plans plan_subject
-                ON al.entity_type = 'investment_plan' AND plan_subject.id = al.entity_id
-            LEFT JOIN users plan_user ON plan_user.id = plan_subject.user_id
-            LEFT JOIN projects project_subject
-                ON al.entity_type = 'project' AND project_subject.id = al.entity_id
+            LEFT JOIN users u ON u.id = al.actor_id
             ORDER BY al.created_at DESC, al.id DESC
             LIMIT 20
             """
@@ -635,14 +553,8 @@ def admin_summary(user: AdminUser, connection: DbConnection) -> dict[str, Any]:
         ],
         "audit": [
             {
-                "who": (
-                    f"{row['actor_first_name']} {row['actor_last_name']}".strip()
-                    if row["actor_first_name"]
-                    else "System"
-                ),
-                "subject": row["subject"] or "",
-                "action": row["action"],
-                "changes": decode_audit_changes(row["changes"]),
+                "who": f"{row['first_name']} {row['last_name']}".strip() if row["first_name"] else "System",
+                "text": row["action"],
                 "when": row["created_at"].strftime("%Y-%m-%d %H:%M"),
             }
             for row in audit
@@ -668,9 +580,8 @@ def update_user_access(
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="You cannot disable your own account")
 
     with connection.cursor() as cursor:
-        cursor.execute("SELECT id, is_active FROM users WHERE id = %s FOR UPDATE", (user_id,))
-        user_row = cursor.fetchone()
-        if user_row is None:
+        cursor.execute("SELECT id FROM users WHERE id = %s", (user_id,))
+        if cursor.fetchone() is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         cursor.execute("UPDATE users SET is_active = %s WHERE id = %s", (payload.is_active, user_id))
         if not payload.is_active:
@@ -678,13 +589,12 @@ def update_user_access(
                 "UPDATE user_sessions SET revoked_at = UTC_TIMESTAMP() WHERE user_id = %s AND revoked_at IS NULL",
                 (user_id,),
             )
-        insert_audit_log(
-            cursor,
-            admin.id,
-            "user",
-            user_id,
-            "user.access.updated",
-            {"before": bool(user_row["is_active"]), "after": payload.is_active},
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'user', %s, 'user.access.updated', JSON_OBJECT('is_active', %s))
+            """,
+            (admin.id, user_id, payload.is_active),
         )
     connection.commit()
     return {"is_active": payload.is_active}
@@ -705,7 +615,6 @@ def update_user_capital(
         user_row = cursor.fetchone()
         if user_row is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-        previous_capital = user_row["capital"]
         cursor.execute(
             """
             SELECT COALESCE(SUM(amount), 0) AS invested
@@ -724,13 +633,12 @@ def update_user_capital(
             "UPDATE investment_plans SET capital = %s WHERE user_id = %s AND status = 'draft'",
             (payload.capital, user_id),
         )
-        insert_audit_log(
-            cursor,
-            admin.id,
-            "user",
-            user_id,
-            "user.capital.updated",
-            {"before": previous_capital, "after": payload.capital},
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'user', %s, 'user.capital.updated', JSON_OBJECT('capital', %s))
+            """,
+            (admin.id, user_id, payload.capital),
         )
     connection.commit()
     return {"capital": payload.capital}
@@ -746,7 +654,7 @@ def review_plan(
     with connection.cursor() as cursor:
         cursor.execute(
             """
-            SELECT p.user_id, p.capital, p.status, u.is_active
+            SELECT p.user_id, u.is_active
             FROM investment_plans p
             JOIN users u ON u.id = p.user_id
             WHERE p.id = %s AND p.status = 'draft'
@@ -799,17 +707,12 @@ def review_plan(
                 """,
                 (plan["user_id"], plan_id),
             )
-        insert_audit_log(
-            cursor,
-            admin.id,
-            "investment_plan",
-            plan_id,
-            "plan.status.updated",
-            {
-                "before": plan["status"],
-                "after": payload.status,
-                "capital": plan["capital"],
-            },
+        cursor.execute(
+            """
+            INSERT INTO audit_logs (actor_id, entity_type, entity_id, action, changes)
+            VALUES (%s, 'investment_plan', %s, %s, JSON_OBJECT('status', %s))
+            """,
+            (admin.id, plan_id, "plan." + payload.status, payload.status),
         )
     connection.commit()
     return {"id": plan_id, "status": payload.status}
