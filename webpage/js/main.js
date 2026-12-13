@@ -1,48 +1,148 @@
 /* ============================================================
-   REM Real Estate — shared interactions
+   REM Real Estate — shared interactions v2.0
    ============================================================ */
 import { getProject, getProjects } from './api.js';
 import { applyLanguage, getLanguage, translate } from './i18n.js';
 
-/* ---------- Header ---------- */
-const header = document.querySelector('.site-header');
+/* ---------- Header scroll state ---------- */
+const siteHeader = document.querySelector('.site-header');
 window.addEventListener('scroll', () => {
-  if (header) header.classList.toggle('scrolled', window.scrollY > 8);
-});
+  if (siteHeader) siteHeader.classList.toggle('scrolled', window.scrollY > 8);
+}, { passive: true });
 
-/* Mobile menu */
+/* ---------- Mobile menu ---------- */
 const burger = document.querySelector('.burger');
-const mobileMenu = document.querySelector('.mobile-menu');
+const mobileMenu = document.getElementById('mobileMenu');
 if (burger && mobileMenu) {
   burger.addEventListener('click', () => {
     const open = mobileMenu.classList.toggle('open');
     burger.classList.toggle('open', open);
+    document.body.style.overflow = open ? 'hidden' : '';
   });
-  mobileMenu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+  mobileMenu.querySelectorAll('.mm-nav a').forEach(a => a.addEventListener('click', () => {
     mobileMenu.classList.remove('open');
     burger.classList.remove('open');
+    document.body.style.overflow = '';
   }));
 }
 
-/* Reveal on scroll */
+/* ---------- Language selector (desktop dropdown + mobile menu) ---------- */
+(function initLang() {
+  const wrap = document.querySelector('.lang-wrap');
+  const code = wrap ? wrap.querySelector('.lang-code') : null;
+  const selectBtn = wrap ? wrap.querySelector('.lang-select') : null;
+
+  function setOpen(open) {
+    if (!wrap) return;
+    wrap.classList.toggle('open', open);
+    if (selectBtn) selectBtn.setAttribute('aria-expanded', String(open));
+  }
+
+  if (selectBtn) {
+    selectBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      setOpen(!wrap.classList.contains('open'));
+    });
+  }
+  document.addEventListener('click', e => {
+    if (wrap && !wrap.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setOpen(false); });
+
+  const opts = document.querySelectorAll('.lang-opt, .mm-lang-opt');
+  opts.forEach(opt => opt.addEventListener('click', () => {
+    const lang = opt.dataset.code;
+    opts.forEach(x => x.classList.toggle('selected', x.dataset.code === lang));
+    if (code) code.textContent = lang;
+    setOpen(false);
+  }));
+})();
+
+/* ---------- Reveal on scroll ---------- */
 const io = new IntersectionObserver(entries => {
   entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
 }, { threshold: 0.12 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-const ICONS = {
-  pin: '<svg viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>',
-  bed: '<svg viewBox="0 0 24 24"><path d="M3 7v11h2v-2h14v2h2v-8a3 3 0 0 0-3-3h-6v5H5V7H3zm4 1.5A1.75 1.75 0 1 1 5.25 10.25 1.75 1.75 0 0 1 7 8.5z"/></svg>',
-  bath: '<svg viewBox="0 0 24 24"><path d="M7 7a3 3 0 0 1 6 0v1h-2V7a1 1 0 0 0-2 0v1H7V7zM4 10h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-4zm2 4h12v-2H6v2z"/></svg>',
-  area: '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4V4zm2 2v12h12V6H6zm2 2h8v2H8V8zm0 4h5v2H8v-2z"/></svg>',
-  car: '<svg viewBox="0 0 24 24"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11h1v2h-1v4h-2v-2H7v2H5v-4H4v-2h1zm2.1 0h9.8l-1-3H8.1l-1 3zM7.5 15a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm9 0a1 1 0 1 0 0-2 1 1 0 0 0 0 2z"/></svg>',
-  check: '<svg viewBox="0 0 24 24"><path d="M9 16.2l-3.5-3.5L4 14.2 9 19.2 20 8.2l-1.4-1.4z"/></svg>'
+/* ============================================================
+   Generic dropdowns (filter fields, sort) — floating menu only,
+   NO dim overlay. Delegated so re-rendered fields keep working.
+   ============================================================ */
+document.addEventListener('click', e => {
+  const field = e.target.closest('.ff-field');
+  if (field) {
+    const ff = field.closest('.ff');
+    const wasOpen = ff.classList.contains('open');
+    document.querySelectorAll('.ff.open').forEach(x => x.classList.remove('open'));
+    ff.classList.toggle('open', !wasOpen);
+    e.stopPropagation();
+    return;
+  }
+  /* clicks inside a dropdown on rows/checkboxes must NOT close it */
+  if (e.target.closest('.pop') && (e.target.closest('.opt') || e.target.tagName === 'INPUT')) return;
+  const opt = e.target.closest('.price-opt');
+  if (opt) {
+    const pop = opt.closest('.pop');
+    const ff = pop.closest('.ff');
+    pop.querySelectorAll('.price-opt').forEach(x => x.classList.remove('sel'));
+    opt.classList.add('sel');
+    const val = opt.dataset.val || opt.textContent.trim();
+    const valEl = ff.querySelector('.ff-val');
+    if (valEl) valEl.textContent = val;
+    ff.classList.remove('open');
+    document.dispatchEvent(new CustomEvent('rem:filter'));
+    return;
+  }
+  const apply = e.target.closest('[data-apply]');
+  if (apply) {
+    const pop = document.getElementById(apply.dataset.apply + 'Pop');
+    const ff = pop ? pop.closest('.ff') : null;
+    if (ff) {
+      const checked = [...pop.querySelectorAll('input[type=checkbox]:checked')].map(c => c.value);
+      const valEl = ff.querySelector('.ff-val');
+      const def = ff.dataset.default || 'Any';
+      if (valEl) valEl.textContent = checked.length ? checked.join(', ') : def;
+      ff.classList.remove('open');
+      document.dispatchEvent(new CustomEvent('rem:filter'));
+    }
+    return;
+  }
+  const clear = e.target.closest('[data-clear]');
+  if (clear) {
+    const pop = document.getElementById(clear.dataset.clear + 'Pop');
+    const ff = pop ? pop.closest('.ff') : null;
+    if (ff) {
+      pop.querySelectorAll('input[type=checkbox]').forEach(c => c.checked = false);
+      const valEl = ff.querySelector('.ff-val');
+      if (valEl) valEl.textContent = ff.dataset.default || 'Any';
+    }
+    return;
+  }
+  /* click outside closes every open dropdown */
+  document.querySelectorAll('.ff.open').forEach(x => x.classList.remove('open'));
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.ff.open').forEach(x => x.classList.remove('open'));
+});
+
+/* ============================================================
+   Data: listings (placeholder content, as in the design)
+   ============================================================ */
+const LOCS = ['Central Skopje', 'Centar', 'Karpoš IV', 'Aerodrom', 'Novo Lisiče', 'Kisela Voda', 'Butel', 'Gazi Baba', 'Karpoš III'];
+const TYPES = ['Apartment', 'House', 'Villa', 'Apartment', 'Commercial Property', 'Land', 'Apartment', 'House', 'Apartment'];
+const META = [
+  [3, 2, 145], [4, 2, 210], [2, 1, 86], [5, 3, 218], [2, 2, 96],
+  [3, 1, 132], [4, 3, 250], [1, 1, 64], [2, 1, 85]
+];
+const SVG = {
+  bed: '<svg viewBox="0 0 24 24"><path d="M3 7v11h2v-2h14v2h2v-8a3 3 0 0 0-3-3h-6v5H5V7H3z"/><circle cx="6.7" cy="9.6" r="1.4"/></svg>',
+  bath: '<svg viewBox="0 0 24 24"><path d="M7 7a3 3 0 0 1 6 0v1H4v6a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4v-2M4 10h16M7 19l-1 2m12-2 1 2"/></svg>',
+  area: '<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4V4zm0 5h5V4m11 5h-5V4M4 15h5v5m11-5h-5v5"/></svg>',
+  type: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h13V9.5"/></svg>'
 };
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  })[char]);
+function metaRow(l) {
+  return `<span>${SVG.bed}${l.meta[0]} Beds</span><span>${SVG.bath}${l.meta[1]} Bath</span><span>${SVG.area}${l.meta[2]} m²</span><span>${SVG.type}${l.type}</span>`;
 }
 
 function projectMoney(amount) {
@@ -73,10 +173,17 @@ function projectCardHTML(project) {
   const returnText = project.return_pct === null
     ? '' : `<span>${escapeHtml(translate(project.return_label))}: ${escapeHtml(project.return_pct)}%</span>`;
   return `
-  <article class="prop-card reveal in">
+  <article class="prop-card">
     <div class="pc-media">
-      ${media}
-      <div class="badges"><span class="badge badge-solid">${escapeHtml(projectCategoryName(project.category))}</span></div>
+      <img src="${l.img}" alt="${l.title}" loading="lazy">
+      <div class="badges">
+        <span class="badge badge-solid">${l.deal}</span>
+        <span class="badge badge-ghost">Featured</span>
+      </div>
+      <div class="pc-overlay">
+        <h3 class="pc-title">${l.title}</h3>
+        <div class="pc-meta">${metaRow(l)}</div>
+      </div>
     </div>
     <div class="pc-body">
       <span class="pc-loc">${ICONS.pin}${escapeHtml(translate(project.location))}</span>
@@ -97,16 +204,12 @@ function projectCardHTML(project) {
   </article>`;
 }
 
-function projectRowHTML(project) {
-  const image = projectImage(project);
-  const media = image
-    ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(project.name)}" loading="lazy">`
-    : `<div class="pc-empty-image">${escapeHtml(projectCategoryName(project.category))}</div>`;
+function propRowHTML(l) {
   return `
   <article class="pl-row">
     <div class="pl-media">
-      ${media}
-      <div class="badges"><span class="badge badge-solid">${escapeHtml(projectCategoryName(project.category))}</span></div>
+      <img src="${l.img}" alt="${l.title}" loading="lazy">
+      <div class="badges"><span class="badge badge-solid">${l.deal}</span></div>
     </div>
     <div class="pl-info">
       <span class="pc-loc">${ICONS.pin}${escapeHtml(translate(project.location))}</span>
@@ -151,17 +254,39 @@ function renderProjectResults(grid, list, pageBtns, count, result, onPage) {
   addButton('→', result.page + 1, false, result.page === totalPages);
 }
 
-function initProjectsPage() {
+/* ---------- Filtering helpers ---------- */
+function bedsMin(val) {
+  const m = /(\d+)\+/.exec(val || '');
+  return m ? parseInt(m[1], 10) : 0;
+}
+function priceBounds(val) {
+  const nums = [...(val || '').matchAll(/([\d.,]+)\s*([kM])?/g)].map(m => {
+    let v = parseFloat(m[1].replace(/[.,](?=\d{3}\b)/g, '').replace(',', '.')) || 0;
+    if (m[2] === 'k' || m[2] === 'K') v *= 1e3;
+    if (m[2] === 'M') v *= 1e6;
+    return v;
+  });
+  if (nums.length === 0) return [0, Infinity];
+  return [nums[0] || 0, nums[1] !== undefined ? nums[1] : Infinity];
+}
+function guestsMin(val) {
+  const m = /(\d+)/.exec(val || '');
+  return m && /guest/i.test(val) ? parseInt(m[1], 10) : 0;
+}
+
+/* ============================================================
+   BUY PAGE
+   ============================================================ */
+function initBuyPage() {
   const grid = document.getElementById('propGrid');
   if (!grid) return;
   const list = document.getElementById('propList');
   const pageBtns = document.getElementById('pageBtns');
-  const count = document.getElementById('resCount');
-  const form = document.querySelector('.filter-bar');
-  const categoryPop = document.getElementById('popType');
-  const state = { category: '', minPrice: undefined, maxPrice: undefined, sort: 'newest' };
+  const wrap = document.getElementById('resultsWrap');
+  const PER = 9;
+
+  const ALL = makeListings(27, 'For Sale', '€ 000.000');
   let page = 1;
-  let requestNumber = 0;
 
   function setCategories(categories) {
     const checkedCategory = state.category;
@@ -305,14 +430,41 @@ function initDetailsPage() {
     document.getElementById('projectStatusValue').textContent =
       translate(project.status === 'completed' ? 'Funding complete' : 'Funding in progress');
 
-    const gallery = document.querySelector('.gallery');
-    const image = projectImage(project);
-    if (image) {
-      gallery.classList.add('single-image');
-      gallery.innerHTML = `<div class="g-main"><img src="${escapeHtml(image)}" alt="${escapeHtml(project.name)}"></div>`;
-    } else {
-      gallery.hidden = true;
+  function render() {
+    const items = filtered();
+    const totalPages = Math.max(1, Math.ceil(items.length / PER));
+    if (page > totalPages) page = totalPages;
+    const start = (page - 1) * PER;
+    const slice = items.slice(start, start + PER);
+
+    grid.innerHTML = slice.map(propCardHTML).join('');
+    if (list) list.innerHTML = slice.map(propRowHTML).join('');
+    const noRes = document.getElementById('noResults');
+    if (noRes) noRes.style.display = items.length ? 'none' : 'block';
+    const count = document.getElementById('resCount');
+    if (count) count.textContent = `${items.length} listing${items.length === 1 ? '' : 's'} available`;
+
+    if (pageBtns) {
+      pageBtns.innerHTML = '';
+      if (totalPages > 1) {
+        const prev = document.createElement('button');
+        prev.className = 'page-btn'; prev.innerHTML = '←'; prev.disabled = page === 1;
+        prev.onclick = () => { page--; render(); };
+        pageBtns.appendChild(prev);
+        for (let p = 1; p <= totalPages; p++) {
+          const b = document.createElement('button');
+          b.className = 'page-btn' + (p === page ? ' active' : '');
+          b.textContent = p;
+          b.onclick = () => { page = p; render(); };
+          pageBtns.appendChild(b);
+        }
+        const next = document.createElement('button');
+        next.className = 'page-btn'; next.innerHTML = '→'; next.disabled = page === totalPages;
+        next.onclick = () => { page++; render(); };
+        pageBtns.appendChild(next);
+      }
     }
+  }
 
     const updates = document.getElementById('projectUpdates');
     updates.innerHTML = project.updates.length
@@ -338,9 +490,223 @@ function initDetailsPage() {
     hideContent();
     setStatus(`${translate('Unable to load this investment project:')} ${error.message}`);
   });
+
+  document.addEventListener('rem:filter', () => { page = 1; render(); });
+  const form = document.querySelector('.filter-bar');
+  if (form) form.addEventListener('submit', e => { e.preventDefault(); page = 1; render(); });
+
+  render();
 }
 
-/* ---------- Forms ---------- */
+/* ============================================================
+   RENT PAGE — Long-Term ⇄ Short-Term chips
+   ============================================================ */
+function initRentPage() {
+  const chips = document.getElementById('rentChips');
+  if (!chips) return;
+  const grid = document.getElementById('propGrid');
+  const list = document.getElementById('propList');
+  const wrap = document.getElementById('resultsWrap');
+
+  const DATA = {
+    long: {
+      deal: 'Long-Term',
+      price: '€ 000 / month',
+      countWord: 'homes',
+      cta: 'Own a property? REM finds tenants and manages it — from €59 / month.',
+      items: makeListings(6, 'Long-Term', '€ 000 / month', 0, 250, 95)
+    },
+    short: {
+      deal: 'Short-Term',
+      price: '€ 000 / night',
+      countWord: 'stays',
+      cta: 'Own an apartment? REM runs it as a short-term rental on a 70/30 profit share.',
+      items: makeListings(6, 'Short-Term', '€ 000 / night', 9, 30, 28)
+    }
+  };
+
+  const GUEST_FIELD = {
+    long: { label: 'Bedrooms', def: 'Any beds', opts: ['Any beds', '1+ beds', '2+ beds', '3+ beds', '4+ beds'] },
+    short: { label: 'Guests', def: '2 guests', opts: ['1 guest', '2 guests', '3 guests', '4+ guests'] }
+  };
+
+  let mode = 'long';
+
+  function currentFilters() {
+    const val = id => (document.getElementById(id + 'Val') || {}).textContent || '';
+    const checked = [...document.querySelectorAll('#typePop input:checked')].map(c => c.value);
+    const gval = val('guests');
+    return {
+      types: checked,
+      beds: bedsMin(gval) || guestsMin(gval),
+      price: priceBounds(val('price')),
+      loc: val('loc'),
+      sort: (document.getElementById('sortVal') || {}).textContent || 'Newest'
+    };
+  }
+
+  function filtered() {
+    const f = currentFilters();
+    let items = DATA[mode].items.filter(l =>
+      (f.types.length === 0 || f.types.includes(l.type)) &&
+      l.meta[0] >= f.beds &&
+      l.num >= f.price[0] && l.num <= f.price[1] &&
+      (f.loc === 'Anywhere' || l.loc === f.loc)
+    );
+    if (/low to high/i.test(f.sort)) items = [...items].sort((a, b) => a.num - b.num);
+    else if (/high to low/i.test(f.sort)) items = [...items].sort((a, b) => b.num - a.num);
+    else if (/largest/i.test(f.sort)) items = [...items].sort((a, b) => b.meta[2] - a.meta[2]);
+    return items;
+  }
+
+  function renderGuestField() {
+    const slot = document.querySelector('[data-slot="guests"]');
+    if (!slot) return;
+    const g = GUEST_FIELD[mode];
+    const opts = g.opts.map(o => `<div class="price-opt" data-val="${o}">${o}</div>`).join('');
+    slot.innerHTML = `
+      <div class="ff" data-dd data-default="${g.def}">
+        <label>${g.label}</label>
+        <button class="ff-field" type="button"><span class="ff-val" id="guestsVal">${g.def}</span><span class="chev"><svg width="9" height="9" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l4 4 4-4"/></svg></span></button>
+        <div class="pop" id="guestsPop">${opts}</div>
+      </div>`;
+  }
+
+  function render() {
+    const items = filtered();
+    grid.innerHTML = items.map(propCardHTML).join('');
+    if (list) list.innerHTML = items.map(propRowHTML).join('');
+    const noRes = document.getElementById('noResults');
+    if (noRes) noRes.style.display = items.length ? 'none' : 'block';
+    const count = document.getElementById('resCount');
+    if (count) count.textContent = `${items.length} ${DATA[mode].countWord} available`;
+    const cta = document.getElementById('rentCtaText');
+    if (cta) cta.textContent = DATA[mode].cta;
+  }
+
+  /* category chips — the SHORT-TERM switch */
+  chips.querySelectorAll('.cat-chip').forEach(chip => chip.addEventListener('click', () => {
+    if (chip.dataset.mode === mode) return; /* clicking the active chip keeps it */
+    mode = chip.dataset.mode;
+    chips.querySelectorAll('.cat-chip').forEach(c => c.classList.toggle('active', c === chip));
+    renderGuestField();
+    render();
+  }));
+
+  document.querySelectorAll('.vt-btn').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.vt-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    if (wrap) wrap.classList.toggle('view-mode-list', b.dataset.view === 'list');
+  }));
+
+  const reset = document.getElementById('resetFilters');
+  if (reset) reset.addEventListener('click', () => {
+    document.querySelectorAll('#typePop input').forEach(c => c.checked = false);
+    document.querySelectorAll('.filter-bar .ff').forEach(ff => {
+      const valEl = ff.querySelector('.ff-val');
+      if (valEl) valEl.textContent = ff.dataset.default || '';
+      const pop = ff.querySelector('.pop');
+      if (pop) pop.querySelectorAll('.price-opt').forEach(x => x.classList.remove('sel'));
+    });
+    document.getElementById('sortVal').textContent = ' Newest';
+    render();
+  });
+
+  document.addEventListener('rem:filter', render);
+  const form = document.getElementById('rentFilterBar');
+  if (form) form.addEventListener('submit', e => { e.preventDefault(); render(); });
+
+  renderGuestField();
+  render();
+}
+
+/* ============================================================
+   DETAILS PAGE
+   ============================================================ */
+function initDetailsPage() {
+  const modeSel = document.getElementById('dealToggle');
+  if (!modeSel) return;
+
+  const DATA = {
+    sale: {
+      title: 'Sample listing — two-bedroom apartment title',
+      tag: 'For Sale',
+      price: '€ 000.000',
+      meta: [['1', 'Bedrooms'], ['1', 'Bathrooms'], ['85 m²', 'Size'], ['Date on request', 'Available from']],
+      lease: [['Freehold', 'Ownership'], ['By appointment', 'Viewing']],
+      formTitle: 'Interested in this home?',
+      formSub: 'Send an inquiry and a REM agent will confirm availability and arrange a viewing.',
+      dateLabel: 'Preferred viewing date',
+      carRow: false,
+      similar: 'Similar listings for sale'
+    },
+    rent: {
+      title: 'Sample listing — two-bedroom apartment title',
+      tag: 'Long-term rental',
+      price: '€ 000 / month',
+      meta: [['1', 'Bedrooms'], ['1', 'Bathrooms'], ['85 m²', 'Size'], ['Date on request', 'Available from']],
+      lease: [['12 months', 'Minimum lease'], ['By appointment', 'Viewing']],
+      formTitle: 'Interested in this home?',
+      formSub: 'Send an inquiry and a REM agent will confirm availability and arrange a viewing.',
+      dateLabel: 'Preferred move-in date',
+      carRow: true,
+      similar: 'Similar rentals'
+    }
+  };
+
+  let mode = new URLSearchParams(location.search).get('type') === 'sale' ? 'sale' : 'rent';
+
+  function render() {
+    const d = DATA[mode];
+    document.getElementById('detTitle').textContent = d.title;
+    document.getElementById('detTag').textContent = d.tag;
+    document.getElementById('detPrice').textContent = d.price;
+    document.getElementById('detMeta').innerHTML = d.meta.map(m => `
+      <div class="dm-cell"><div class="dm-l">${m[1]}</div><div class="dm-v">${m[0]}</div></div>`).join('');
+    document.getElementById('leaseRow').innerHTML = d.lease.map(l => `
+      <div class="lease-cell"><div class="l-l">${l[1]}</div><div class="l-v">${l[0]}</div></div>`).join('');
+    document.getElementById('formTitle').textContent = d.formTitle;
+    document.getElementById('formSub').textContent = d.formSub;
+    document.getElementById('dateLabel').textContent = d.dateLabel;
+    document.getElementById('carRow').style.display = d.carRow ? 'flex' : 'none';
+    document.getElementById('similarTitle').textContent = d.similar;
+    document.querySelectorAll('#dealToggle button').forEach(b =>
+      b.classList.toggle('active', b.dataset.mode === mode));
+    document.title = `Property Details — ${d.tag} | REM Real Estate`;
+    const badge = mode === 'sale' ? 'For Sale' : 'Long-Term';
+    const simPrice = mode === 'sale' ? '€ 000.000' : '€ 000 / month';
+    for (let i = 1; i <= 3; i++) {
+      const sb = document.getElementById('simBadge' + i);
+      const sp = document.getElementById('simPrice' + i);
+      if (sb) sb.textContent = badge;
+      if (sp) sp.textContent = simPrice;
+    }
+    const crumb = document.getElementById('crumbDeal');
+    if (crumb) crumb.textContent = d.tag.toLowerCase();
+  }
+
+  document.querySelectorAll('#dealToggle button').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.mode; render();
+  }));
+
+  document.querySelectorAll('.g-th img').forEach(t => t.addEventListener('click', () => {
+    document.getElementById('gMainImg').src = t.src;
+    document.querySelectorAll('.g-th').forEach(g => g.classList.remove('active'));
+    t.closest('.g-th').classList.add('active');
+  }));
+
+  const car = document.getElementById('carToggle');
+  if (car) car.addEventListener('change', () => {
+    document.getElementById('carFields').classList.toggle('show', car.checked);
+  });
+
+  render();
+  initInquiryForm('bookingForm');
+}
+
+/* ============================================================
+   Forms
+   ============================================================ */
 function validateField(f) {
   const input = f.querySelector('input, select, textarea');
   if (!input) return true;
@@ -372,7 +738,9 @@ function initInquiryForm(id, successId) {
   });
 }
 
-/* ---------- FAQ ---------- */
+/* ============================================================
+   FAQ
+   ============================================================ */
 document.querySelectorAll('.faq-item').forEach(item => {
   const q = item.querySelector('.faq-q');
   const a = item.querySelector('.faq-a');
@@ -384,57 +752,53 @@ document.querySelectorAll('.faq-item').forEach(item => {
   });
 });
 
-/* ---------- Testimonial carousel ---------- */
+/* ============================================================
+   Testimonial carousel
+   ============================================================ */
 function initTestimonials() {
   const track = document.getElementById('tstTrack');
   if (!track) return;
   const cards = [...track.children];
   let idx = 0;
-  const visible = () => window.innerWidth > 960 ? 3 : (window.innerWidth > 620 ? 2 : 1);
+  const visible = () => {
+    if (window.innerWidth > 1080) return 3;
+    if (window.innerWidth > 760) return 2;
+    return 1;
+  };
   function render() {
     const v = visible();
-    cards.forEach((c, i) => {
-      c.style.display = (i >= idx && i < idx + v) ? 'flex' : 'none';
-    });
+    cards.forEach((c, i) => { c.style.display = (i >= idx && i < idx + v) ? 'flex' : 'none'; });
+    const prev = document.getElementById('tstPrev');
+    const next = document.getElementById('tstNext');
+    if (prev) prev.disabled = idx === 0;
+    if (next) next.disabled = idx >= cards.length - v;
   }
-  document.getElementById('tstPrev')?.addEventListener('click', () => {
-    idx = Math.max(0, idx - 1); render();
-  });
-  document.getElementById('tstNext')?.addEventListener('click', () => {
-    idx = Math.min(cards.length - visible(), idx + 1); render();
-  });
+  document.getElementById('tstPrev')?.addEventListener('click', () => { idx = Math.max(0, idx - 1); render(); });
+  document.getElementById('tstNext')?.addEventListener('click', () => { idx = Math.min(cards.length - visible(), idx + 1); render(); });
+  window.addEventListener('resize', render);
   render();
 }
 
-/* ---------- Generic dropdown binding ---------- */
-function bindDropdown(btnId, popId, onApply) {
-  const btn = document.getElementById(btnId);
-  const pop = document.getElementById(popId);
-  if (!btn || !pop) return;
-  const trigger = btn.querySelector('.ff-field, .sort-btn') || btn;
-  trigger.addEventListener('click', e => {
-    e.stopPropagation();
-    document.querySelectorAll('.pop.open').forEach(p => { if (p !== pop) p.classList.remove('open'); });
-    pop.classList.toggle('open');
+/* ============================================================
+   360° orbit — position the node buttons around the ring
+   ============================================================ */
+function initOrbit() {
+  const orbit = document.getElementById('orbit');
+  if (!orbit) return;
+  const nodes = orbit.querySelectorAll('.node');
+  const n = nodes.length;
+  nodes.forEach((node, i) => {
+    const ang = (-90 + i * (360 / n)) * Math.PI / 180;
+    const x = 50 + 37.5 * Math.cos(ang);
+    const y = 50 + 37.5 * Math.sin(ang);
+    node.style.left = x + '%';
+    node.style.top = y + '%';
   });
-  document.addEventListener('click', e => {
-    if (!pop.contains(e.target)) pop.classList.remove('open');
-  });
-  const apply = pop.querySelector('.pop-apply');
-  if (apply) apply.addEventListener('click', () => {
-    const checked = [...pop.querySelectorAll('input[type=checkbox]:checked')].map(c => c.value);
-    onApply(checked.length ? checked.join(', ') : null);
-    pop.classList.remove('open');
-  });
-  pop.querySelectorAll('.price-opt').forEach(o => o.addEventListener('click', () => {
-    pop.querySelectorAll('.price-opt').forEach(x => x.classList.remove('sel'));
-    o.classList.add('sel');
-    onApply(o.dataset.val || o.textContent.trim());
-    pop.classList.remove('open');
-  }));
 }
 
-/* ---------- Boot ---------- */
+/* ============================================================
+   Boot
+   ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
   applyLanguage();
   initProjectsPage();

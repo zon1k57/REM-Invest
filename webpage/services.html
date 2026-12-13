@@ -5,11 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Property Services — REM Real Estate | REM Real Estate</title>
 <meta name="description" content="Property management, furnishing, 3D visualization, short-term rentals, sales, cleaning and rent-a-car — one accountable team for every detail.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/styles.css?v=1.1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23733635'/%3E%3Ctext x='16' y='22' font-family='Georgia' font-size='17' fill='%23F1E7DC' text-anchor='middle'%3ER%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="css/styles.css?v=2.0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23301E18'/%3E%3Ctext x='16' y='21.5' font-family='Montserrat,Arial' font-weight='300' font-size='15' letter-spacing='1' fill='%23F1EEE2' text-anchor='middle'%3EREM%3C/text%3E%3C/svg%3E">
 </head>
 <body>
 
@@ -23,25 +21,44 @@
 </a>
     <nav class="main-nav"><a href="properties-buy.html">Properties</a><a href="services.html" class="active">Services</a><a href="about.html">About Us</a><a href="pricing.html">Pricing</a></nav>
     <div class="header-actions">
-      <button class="lang-select" type="button" aria-label="Language">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
-        EN <span class="chev">▼</span>
-      </button>
-      <a class="btn btn-dark btn-sm" href="pricing.html"><span class="arr">↗</span> Invest</a>
+      <div class="lang-wrap" id="langWrap">
+        <button class="lang-select" type="button" aria-label="Language" aria-haspopup="true" aria-expanded="false">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z"/></svg>
+          <span class="lang-code">EN</span>
+          <span class="chev"><svg width="9" height="9" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1l4 4 4-4"/></svg></span>
+        </button>
+        <div class="lang-pop" role="menu" aria-label="Choose language">
+          <span class="lang-head">Language</span>
+          <button class="lang-opt selected" data-code="EN" type="button">English</button>
+          <button class="lang-opt" data-code="MK" type="button">Македонски</button>
+          <button class="lang-opt" data-code="TR" type="button">Türkçe</button>
+        </div>
+      </div>
       <a class="btn btn-maroon btn-sm" href="contact.html">Contact us</a>
       <button class="burger" type="button" aria-label="Menu"><span></span><span></span><span></span></button>
     </div>
   </div>
 </header>
-<div class="mobile-menu">
-  <a href="properties-buy.html">Properties</a>
-  <a href="services.html">Services</a>
-  <a href="about.html">About Us</a>
-  <a href="pricing.html">Pricing</a>
-  <a href="contact.html">Contact</a>
-  <div class="mm-actions">
-    <a class="btn btn-dark btn-sm" href="pricing.html"><span class="arr">↗</span> Invest</a>
-    <a class="btn btn-maroon btn-sm" href="contact.html">Contact us</a>
+<div class="mobile-menu" id="mobileMenu">
+  <div class="mm-inner">
+    <nav class="mm-nav">
+      <a href="properties-buy.html">Properties</a>
+      <a href="services.html">Services</a>
+      <a href="about.html">About Us</a>
+      <a href="pricing.html">Pricing</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="mm-lang">
+      <span class="mm-lang-label">Language</span>
+      <div class="mm-lang-opts">
+        <button class="mm-lang-opt selected" data-code="EN" type="button">English</button>
+        <button class="mm-lang-opt" data-code="MK" type="button">Македонски</button>
+        <button class="mm-lang-opt" data-code="TR" type="button">Türkçe</button>
+      </div>
+    </div>
+    <div class="mm-actions">
+      <a class="btn btn-maroon" href="contact.html">Contact us <span class="arr">→</span></a>
+    </div>
   </div>
 </div>
 <main>
@@ -58,7 +75,7 @@
 
   <div class="container" style="margin-top:30px;">
     
-    <div class="svc-section">
+    <div class="svc-section" id="property-management">
       <div class="ss-media reveal"><img src="assets/img/svc-1.jpg" alt="Property Management"></div>
       <div class="reveal">
         <div class="ss-num"><b>01</b> — REM Service</div>
@@ -75,7 +92,7 @@
       </div>
     </div>
     
-    <div class="svc-section flip">
+    <div class="svc-section flip" id="furnishing-renovation">
       <div class="ss-media reveal"><img src="assets/img/svc-2.jpg" alt="Furnishing &amp; Renovation"></div>
       <div class="reveal">
         <div class="ss-num"><b>02</b> — REM Service</div>
@@ -92,7 +109,7 @@
       </div>
     </div>
     
-    <div class="svc-section">
+    <div class="svc-section" id="3d-rendering">
       <div class="ss-media reveal"><img src="assets/img/svc-3.jpg" alt="3D Rendering &amp; Visualization"></div>
       <div class="reveal">
         <div class="ss-num"><b>03</b> — REM Service</div>
@@ -109,7 +126,7 @@
       </div>
     </div>
     
-    <div class="svc-section flip">
+    <div class="svc-section flip" id="short-term-rentals">
       <div class="ss-media reveal"><img src="assets/img/svc-4.jpg" alt="Short-Term Rentals"></div>
       <div class="reveal">
         <div class="ss-num"><b>04</b> — REM Service</div>
@@ -126,7 +143,7 @@
       </div>
     </div>
     
-    <div class="svc-section">
+    <div class="svc-section" id="property-sales">
       <div class="ss-media reveal"><img src="assets/img/svc-5.jpg" alt="Property Sales"></div>
       <div class="reveal">
         <div class="ss-num"><b>05</b> — REM Service</div>
@@ -143,7 +160,7 @@
       </div>
     </div>
     
-    <div class="svc-section flip">
+    <div class="svc-section flip" id="cleaning-services">
       <div class="ss-media reveal"><img src="assets/img/svc-6.jpg" alt="Cleaning Services"></div>
       <div class="reveal">
         <div class="ss-num"><b>06</b> — REM Service</div>
@@ -160,10 +177,10 @@
       </div>
     </div>
     
-    <div class="svc-section">
+    <div class="svc-section" id="rent-a-car">
       <div class="ss-media reveal"><img src="assets/img/svc-7.jpg" alt="Rent a Car"></div>
       <div class="reveal">
-        <div class="ss-num"><b>07</b> — Additional Service</div>
+        <div class="ss-num"><b>07</b> — REM Service</div>
         <h2>Rent a Car</h2>
         <p class="ss-desc">An additional convenience, arranged by the team you already trust. For owners and guests, REM can coordinate a rental car for stays, viewings and airport days.</p>
         <div class="kb">
@@ -180,7 +197,7 @@
 
   <section class="cta-band maroon" style="margin-top:70px;">
     <div class="container">
-      <span class="eyebrow on-dark no-rule">Our portfolio, same details</span>
+      <span class="eyebrow on-dark no-rule">Start with REM</span>
       <h2>Let REM Take Care of the Details.</h2>
       <div class="cta-actions">
         <a class="btn btn-outline-light" href="contact.html">Start your inquiry <span class="arr">→</span></a>
@@ -192,14 +209,14 @@
 <footer class="site-footer">
   <div class="container">
     <div class="footer-main">
-      <div>
+      <div class="f-brand">
         
 <a class="logo" href="index.html" aria-label="REM Real Estate Management">
   <span class="mark">REM</span>
   <span class="divider"></span>
   <span class="tagline">Real Estate<br>Management</span>
 </a>
-        <p class="footer-about">Skopje-based experts for complete property solutions — from buying and renting to management, furnishing, cleaning, and beyond.</p>
+        <p class="footer-about">One trusted partner for complete property solutions — from buying and renting to management, furnishing, cleaning and beyond.</p>
       </div>
       <div class="f-col">
         <h4>Navigate</h4>
@@ -213,15 +230,15 @@
       </div>
       <div class="f-col">
         <h4>Services</h4>
-        <ul><li><a href="services.html">Property Management</a></li><li><a href="services.html">Furnishing & Renovation</a></li><li><a href="services.html">3D Rendering & Visualization</a></li><li><a href="services.html">Short-Term Rentals</a></li><li><a href="services.html">Property Sales</a></li><li><a href="services.html">Cleaning Services</a></li><li><a href="services.html">Rent a Car</a></li></ul>
+        <ul><li><a href="services.html#property-management">Property Management</a></li><li><a href="services.html#furnishing-renovation">Furnishing & Renovation</a></li><li><a href="services.html#3d-rendering">3D Rendering & Visualization</a></li><li><a href="services.html#short-term-rentals">Short-Term Rentals</a></li><li><a href="services.html#property-sales">Property Sales</a></li><li><a href="services.html#cleaning-services">Cleaning Services</a></li><li><a href="services.html#rent-a-car">Rent a Car</a></li></ul>
       </div>
       <div class="f-col">
         <h4>Contact</h4>
         <ul>
           <li class="ci"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm8 8.4L5.2 6h13.6L12 12.4zM5 8.2V18h14V8.2l-7 5.7-7-5.7z"/></svg><a href="mailto:info@rem.mk">info@rem.mk</a></li>
           <li class="ci"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg><a href="tel:+38970886644">+389 70 886 644</a></li>
-          <li class="ci"><svg viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>St. Kiril i Metodij 2, Skopje</span></li>
-          <li class="ci"><svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.9.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.9.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.9-.9-1.4-.2-.4-.4-1.1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.9-.7 1.4-.9.4-.2 1.1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 1.8c-3.1 0-3.5 0-4.8.1-1.1.1-1.5.2-1.9.3-.5.2-.8.4-1.1.7-.3.3-.6.7-.7 1.1-.1.4-.3.9-.3 1.9-.1 1.3-.1 1.7-.1 4.8s0 3.5.1 4.8c.1 1.1.2 1.5.3 1.9.2.5.4.8.7 1.1.3.3.7.6 1.1.7.4.1.9.3 1.9.3 1.3.1 1.7.1 4.8.1s3.5 0 4.8-.1c1.1-.1 1.5-.2 1.9-.3.5-.2.8-.4 1.1-.7.3-.3.6-.7.7-1.1.1-.4.3-.9.3-1.9.1-1.3.1-1.7.1-4.8s0-3.5-.1-4.8c-.1-1.1-.2-1.5-.3-1.9-.2-.5-.4-.8-.7-1.1-.3-.3-.7-.6-1.1-.7-.4-.1-.9-.3-1.9-.3-1.3-.1-1.7-.1-4.8-.1zm0 3.1a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.8a3.1 3.1 0 1 0 0 6.3 3.1 3.1 0 0 0 0-6.3zm5.2-2.1a1.2 1.2 0 1 1 0 2.3 1.2 1.2 0 0 1 0-2.3z"/></svg><a href="#">@rem.mk.socials</a></li>
+          <li class="ci"><svg viewBox="0 0 24 24"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>Sc. Kiril i Metodij 3, Skopje</span></li>
+          <li class="ci"><svg viewBox="0 0 24 24"><path d="M12 2.2c3.2 0 3.6 0 4.9.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.9.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.7.1 4.9s0 3.6-.1 4.9c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.9.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.7.1-4.9.1s-3.6 0-4.9-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.9-.9-1.4-.2-.4-.4-1.1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.9c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.9-.7 1.4-.9.4-.2 1.1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2zm0 1.8c-3.1 0-3.5 0-4.8.1-1.1.1-1.5.2-1.9.3-.5.2-.8.4-1.1.7-.3.3-.6.7-.7 1.1-.1.4-.3.9-.3 1.9-.1 1.3-.1 1.7-.1 4.8s0 3.5.1 4.8c.1 1.1.2 1.5.3 1.9.2.5.4.8.7 1.1.3.3.7.6 1.1.7.4.1.9.3 1.9.3 1.3.1 1.7.1 4.8.1s3.5 0 4.8-.1c1.1-.1 1.5-.2 1.9-.3.5-.2.8-.4 1.1-.7.3-.3.6-.7.7-1.1.1-.4.3-.9.3-1.9.1-1.3.1-1.7.1-4.8s0-3.5-.1-4.8c-.1-1.1-.2-1.5-.3-1.9-.2-.5-.4-.8-.7-1.1-.3-.3-.7-.6-1.1-.7-.4-.1-.9-.3-1.9-.3-1.3-.1-1.7-.1-4.8-.1zm0 3.1a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 1.8a3.1 3.1 0 1 0 0 6.3 3.1 3.1 0 0 0 0-6.3zm5.2-2.1a1.2 1.2 0 1 1 0 2.3 1.2 1.2 0 0 1 0-2.3z"/></svg><a href="#">@rem.mk</a></li>
         </ul>
       </div>
     </div>
@@ -231,6 +248,6 @@
     </div>
   </div>
 </footer>
-<script type="module" src="js/main.js?v=1.1"></script>
+<script src="js/main.js?v=2.0"></script>
 </body>
 </html>
