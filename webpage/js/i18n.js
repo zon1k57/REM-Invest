@@ -500,9 +500,19 @@ const translations = {
 
 const attributeNames = ["alt", "aria-label", "content", "placeholder", "title"];
 const languageStorageKey = "rem-language";
+const supportedLanguages = new Set(["en", "mk"]);
 
 export function getLanguage() {
   return localStorage.getItem(languageStorageKey) === "mk" ? "mk" : "en";
+}
+
+export function setLanguage(language) {
+  if (!supportedLanguages.has(language)) {
+    throw new RangeError(`Unsupported language: ${language}`);
+  }
+  if (getLanguage() === language) return;
+  localStorage.setItem(languageStorageKey, language);
+  window.location.reload();
 }
 
 export function translate(value) {
@@ -512,6 +522,11 @@ export function translate(value) {
 export function applyLanguage() {
   const language = getLanguage();
   document.documentElement.lang = language;
+  document.querySelectorAll(".lang-opt, .mm-lang-opt").forEach(option => {
+    const selected = option.dataset.code.toLowerCase() === language;
+    option.classList.toggle("selected", selected);
+    option.setAttribute("aria-pressed", String(selected));
+  });
 
   if (language === "mk") {
     const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_TEXT);
@@ -539,13 +554,11 @@ export function applyLanguage() {
   }
 
   document.querySelectorAll(".lang-select").forEach(button => {
+    const code = button.querySelector(".lang-code");
     const label = [...button.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
-    if (label) label.textContent = ` ${language.toUpperCase()} `;
-    button.setAttribute("aria-label", language === "mk" ? "Префрли на англиски" : "Switch language to Macedonian");
-    button.title = language === "mk" ? "English" : "Македонски";
-    button.addEventListener("click", () => {
-      localStorage.setItem(languageStorageKey, language === "mk" ? "en" : "mk");
-      window.location.reload();
-    }, { once: true });
+    if (code) code.textContent = language.toUpperCase();
+    else if (label) label.textContent = ` ${language.toUpperCase()} `;
+    button.setAttribute("aria-label", language === "mk" ? "Изберете јазик" : "Choose language");
+    button.title = language === "mk" ? "Јазик" : "Language";
   });
 }

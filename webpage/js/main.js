@@ -2,7 +2,7 @@
    REM Real Estate — shared interactions v2.0
    ============================================================ */
 import { getProject, getProjects } from './api.js';
-import { applyLanguage, getLanguage, translate } from './i18n.js';
+import { applyLanguage, getLanguage, setLanguage, translate } from './i18n.js';
 import { initPropertyDetails, initPropertyListings } from './properties.js';
 
 /* ---------- Header scroll state ---------- */
@@ -41,7 +41,6 @@ if (burger && mobileMenu) {
 /* ---------- Language selector (desktop dropdown + mobile menu) ---------- */
 (function initLang() {
   const wrap = document.querySelector('.lang-wrap');
-  const code = wrap ? wrap.querySelector('.lang-code') : null;
   const selectBtn = wrap ? wrap.querySelector('.lang-select') : null;
 
   function setOpen(open) {
@@ -63,10 +62,8 @@ if (burger && mobileMenu) {
 
   const opts = document.querySelectorAll('.lang-opt, .mm-lang-opt');
   opts.forEach(opt => opt.addEventListener('click', () => {
-    const lang = opt.dataset.code;
-    opts.forEach(x => x.classList.toggle('selected', x.dataset.code === lang));
-    if (code) code.textContent = lang;
     setOpen(false);
+    setLanguage(opt.dataset.code.toLowerCase());
   }));
 })();
 
@@ -806,8 +803,13 @@ function initOrbit() {
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
   applyLanguage();
+  initPropertyListings();
   if (typeof initProjectsPage === 'function') initProjectsPage();
-  if (typeof initDetailsPage === 'function') initDetailsPage();
+  if (document.getElementById('detTitle') && new URLSearchParams(location.search).has('id')) {
+    initPropertyDetails();
+  } else if (typeof initDetailsPage === 'function') {
+    initDetailsPage();
+  }
   if (typeof initTestimonials === 'function') initTestimonials();
   if (typeof initInquiryForm === 'function') {
     initInquiryForm('homeInquiry', 'homeInquirySuccess');

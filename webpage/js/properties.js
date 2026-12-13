@@ -6,6 +6,7 @@ const DEAL_LABELS = {
   long_term: 'Long-Term Rental',
   short_term: 'Short-Term Rental'
 };
+const ANY_LOCATIONS = new Set(['All locations', 'Anywhere']);
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -28,6 +29,9 @@ function formatPrice(price) {
 function propertyImage(property) {
   const image = String(property.image || '').trim();
   if (!image || (/^[a-z][a-z\d+.-]*:/i.test(image) && !/^https?:\/\//i.test(image))) return '';
+  const localPropertyImage = image.match(/^assets\/img\/(?:prop-(\d)|properties\/apartment-0?(\d))\.jpg$/);
+  const imageNumber = localPropertyImage?.[1] || localPropertyImage?.[2];
+  if (imageNumber) return `assets/img/properties/listing-${imageNumber.padStart(2, '0')}.jpg`;
   return image;
 }
 
@@ -137,7 +141,9 @@ function replaceFilterOptions(propertyTypes, locations) {
   const locationPop = document.getElementById('locPop');
   if (locationPop && locations.length) {
     const selected = document.getElementById('locVal')?.textContent.trim();
-    locationPop.querySelectorAll('.price-opt:not([data-val="Anywhere"])').forEach(option => option.remove());
+    locationPop.querySelectorAll('.price-opt').forEach(option => {
+      if (!ANY_LOCATIONS.has(option.dataset.val)) option.remove();
+    });
     locations.forEach(location => {
       const option = document.createElement('div');
       option.className = 'price-opt';
@@ -145,9 +151,9 @@ function replaceFilterOptions(propertyTypes, locations) {
       option.textContent = location;
       locationPop.appendChild(option);
     });
-    if (selected !== 'Anywhere' && !locations.includes(selected)) {
+    if (!ANY_LOCATIONS.has(selected) && !locations.includes(selected)) {
       const value = document.getElementById('locVal');
-      if (value) value.textContent = 'Anywhere';
+      if (value) value.textContent = locationPop.closest('.ff')?.dataset.default || 'Anywhere';
     }
   }
 }
@@ -226,7 +232,7 @@ export function initPropertyListings() {
       const result = await getProperties({
         deal_type: dealType,
         property_type: [...type].map(input => input.value),
-        location: location && location !== 'Anywhere' ? location : undefined,
+        location: location && !ANY_LOCATIONS.has(location) ? location : undefined,
         ...selectedPriceRange(),
         ...selectedOccupancy(dealType),
         sort: selectedSort(),
