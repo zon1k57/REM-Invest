@@ -1194,6 +1194,11 @@ body:has(.pricing-page) .header-inner { height: 80px; }
 .faq-item.open .fi { transform: rotate(45deg); }
 .faq-a { max-height: 0; overflow: hidden; transition: max-height .35s ease; }
 .faq-a p { padding: 0 24px 20px; font-size: 13px; color: var(--ink-soft); line-height: 1.7; }
+.home-faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.home-faq-card { padding: 24px; background: var(--snow); }
+.home-faq-card h3 { margin-bottom: 10px; font-size: 20px; }
+.home-faq-card p { color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
+.home-faq-card a { color: var(--maroon); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ============================================================
    CONTACT PAGE
@@ -1251,6 +1256,7 @@ body:has(.pricing-page) .header-inner { height: 80px; }
   .det-body { grid-template-columns: 1fr; }
   .booking-card { position: static; }
   .contact-grid, .contact-page-grid { grid-template-columns: 1fr; gap: 44px; }
+  .home-faq-grid { grid-template-columns: 1fr; }
   .svc-section { grid-template-columns: 1fr; gap: 30px; }
   .svc-section.flip .ss-media { order: 0; }
   .page-hero .top, .section-head, .intro { grid-template-columns: 1fr; gap: 20px; align-items: start; }
